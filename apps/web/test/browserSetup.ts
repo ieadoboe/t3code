@@ -20,6 +20,8 @@ declare module "vite-plus/test/browser" {
 // running and can move the mouse after its own afterEach.
 beforeEach(async () => {
   await commands.resetPointer();
+  // Upstream sidebar tests exercise T3's own thread list, which the fork hides by default.
+  localStorage.setItem("t3code:fork:classic-sidebar", "true");
 });
 
 // The app initializes GT at startup; components using its hooks need the same here.
