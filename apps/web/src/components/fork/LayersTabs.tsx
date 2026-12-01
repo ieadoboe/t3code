@@ -149,6 +149,13 @@ export function LifeTab(props: { data: LayersData; today: string }) {
   const [carriedOpen, setCarriedOpen] = useState(false);
   const projectNames = useSidebarProjectGroups().map((group) => group.displayName);
   const groups = groupLifeTasks(tasks, month);
+  const monthOnly = (value: string) =>
+    new Date(`${value}-01T12:00:00Z`).toLocaleDateString(undefined, {
+      month: "long",
+      timeZone: "UTC",
+    });
+  const monthName = monthOnly(month);
+  const previousMonthName = monthOnly(shiftMonth(month, -1));
   const update = (next: LifeTask) =>
     setTasks((all) => all.map((task) => (task.id === next.id ? next : task)));
   const addTask = () => {
@@ -184,13 +191,16 @@ export function LifeTab(props: { data: LayersData; today: string }) {
             <T>Due</T>
           </span>
         </div>
-        <GroupHeader title={<T>Open</T>} count={groups.open.length} />
+        <GroupHeader
+          title={gt("Open in {month}", { month: monthName })}
+          count={groups.open.length}
+        />
         {groups.open.map(row)}
         <label className="flex items-center gap-3 border-border border-b py-2 text-sm">
           <PlusIcon className="size-4 text-muted-foreground" />
           <input
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-            placeholder={gt("Add a task")}
+            placeholder={gt("Add a task for {month}…", { month: monthName })}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -203,7 +213,7 @@ export function LifeTab(props: { data: LayersData; today: string }) {
             <GroupHeader
               title={
                 <button type="button" onClick={() => setCarriedOpen((open) => !open)}>
-                  <T>Carried over</T>
+                  {gt("Carried over from {month}", { month: previousMonthName })}
                 </button>
               }
               count={groups.carried.length}
@@ -219,14 +229,17 @@ export function LifeTab(props: { data: LayersData; today: string }) {
                     )
                   }
                 >
-                  <T>Move all to this month</T>
+                  {gt("Move all to {month}", { month: monthName })}
                 </Button>
               }
             />
             {carriedOpen ? groups.carried.map(row) : null}
           </>
         ) : null}
-        <GroupHeader title={<T>Done</T>} count={groups.done.length} />
+        <GroupHeader
+          title={gt("Done in {month}", { month: monthName })}
+          count={groups.done.length}
+        />
         {groups.done.map(row)}
       </div>
     </div>
