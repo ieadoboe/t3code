@@ -1,11 +1,12 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon, ChevronRightIcon, MessagesSquareIcon, SquarePenIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { Schema } from "effect";
 import { useState, type ReactNode } from "react";
 
+import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
@@ -57,7 +58,9 @@ function SectionHeading(props: { children: ReactNode; count?: number; onClick?: 
 
 function ThreadRow(props: {
   entry: FactoryThread;
+  project: SidebarProjectSnapshot | null;
   projectName: string | null;
+  active: boolean;
   now: number;
   onOpen: (thread: EnvironmentThreadShell) => void;
 }) {
@@ -68,11 +71,16 @@ function ThreadRow(props: {
   return (
     <button
       type="button"
-      className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-accent"
+      aria-current={props.active ? "page" : undefined}
+      className={cn(
+        "flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-accent",
+        props.active && "bg-accent",
+      )}
       onClick={() => props.onOpen(thread)}
     >
       {props.projectName === null ? null : (
         <span className="flex items-center gap-2 text-muted-foreground text-xs">
+          {props.project ? <ProjectFavicon project={props.project} className="size-3.5" /> : null}
           <span className="min-w-0 flex-1 truncate">{props.projectName}</span>
           <span className="shrink-0 tabular-nums">
             {action === null ? null : <span className="text-foreground/80">{action} · </span>}
@@ -107,6 +115,9 @@ export function ForkSidebarBody() {
   const [openProjectKey, setOpenProjectKey] = useState<string | null>(null);
   const [settledOpen, setSettledOpen] = useState(false);
   const [now] = useState(() => Date.now());
+  const activeKey = useLocation({
+    select: (location) => location.pathname.split("/").slice(1, 3).join(":"),
+  });
 
   const groupByRef = new Map<string, SidebarProjectSnapshot>();
   for (const group of groups) {
@@ -142,11 +153,14 @@ export function ForkSidebarBody() {
           <ArrowLeftIcon className="size-3.5" />
           <T>Projects</T>
         </button>
-        <div className="flex flex-col px-2 pt-2 pb-1">
-          <span className="truncate font-medium text-sm">{openProject.displayName}</span>
-          <span className="truncate font-mono text-muted-foreground text-xs">
-            {repoLabel ?? gt("no repo")}
-          </span>
+        <div className="flex items-center gap-2 px-2 pt-2 pb-1">
+          <ProjectFavicon project={openProject} className="size-5" />
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate font-medium text-sm">{openProject.displayName}</span>
+            <span className="truncate font-mono text-muted-foreground text-xs">
+              {repoLabel ?? gt("no repo")}
+            </span>
+          </div>
         </div>
         {firstRef ? (
           <button
@@ -176,7 +190,9 @@ export function ForkSidebarBody() {
               <ThreadRow
                 key={threadKey(entry.thread)}
                 entry={entry}
+                project={null}
                 projectName={null}
+                active={threadKey(entry.thread) === activeKey}
                 now={now}
                 onOpen={openThread}
               />
@@ -192,7 +208,9 @@ export function ForkSidebarBody() {
               <ThreadRow
                 key={threadKey(entry.thread)}
                 entry={entry}
+                project={null}
                 projectName={null}
+                active={threadKey(entry.thread) === activeKey}
                 now={now}
                 onOpen={openThread}
               />
@@ -209,7 +227,9 @@ export function ForkSidebarBody() {
                   <ThreadRow
                     key={threadKey(entry.thread)}
                     entry={entry}
+                    project={null}
                     projectName={null}
+                    active={threadKey(entry.thread) === activeKey}
                     now={now}
                     onOpen={openThread}
                   />
@@ -281,7 +301,9 @@ export function ForkSidebarBody() {
             <ThreadRow
               key={threadKey(entry.thread)}
               entry={entry}
+              project={groupOf(entry.thread) ?? null}
               projectName={nameOf(entry.thread)}
+              active={threadKey(entry.thread) === activeKey}
               now={now}
               onOpen={openThread}
             />
@@ -297,7 +319,9 @@ export function ForkSidebarBody() {
             <ThreadRow
               key={threadKey(entry.thread)}
               entry={entry}
+              project={groupOf(entry.thread) ?? null}
               projectName={nameOf(entry.thread)}
+              active={threadKey(entry.thread) === activeKey}
               now={now}
               onOpen={openThread}
             />
@@ -317,6 +341,9 @@ export function ForkSidebarBody() {
             className={cn(
               "group flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
               !hasThreads && "text-muted-foreground",
+              classified.some(
+                (entry) => groupOf(entry.thread) === group && threadKey(entry.thread) === activeKey,
+              ) && "bg-accent",
             )}
             aria-label={
               waitingCount > 0
@@ -328,6 +355,7 @@ export function ForkSidebarBody() {
             }
             onClick={() => setOpenProjectKey(group.projectKey)}
           >
+            <ProjectFavicon project={group} className="size-4" />
             <span className="min-w-0 flex-1 truncate">{group.displayName}</span>
             {waitingCount > 0 ? (
               <span className="text-foreground/80 text-xs tabular-nums">{waitingCount}</span>

@@ -31,7 +31,10 @@ function group(id: string, name: string): SidebarProjectSnapshot {
     id: ProjectId.make(id),
     environmentId,
     projectKey: id,
+    title: name,
+    workspaceRoot: `/projects/${id}`,
     displayName: name,
+    memberProjects: [],
     archived: false,
     repositoryIdentity: null,
     memberProjectRefs: [{ environmentId, projectId: ProjectId.make(id) }],
@@ -103,7 +106,7 @@ describe("ForkSidebarBody", () => {
     await screen.rerender(<ForkSidebarBody />);
     const beta = screen.getByRole("button", { name: "Beta", exact: true });
     await expect.element(beta).toBeVisible();
-    expect(beta.element().textContent).toBe("Beta");
+    expect(beta.element().textContent).not.toMatch(/\d/);
   });
 
   it("opens a project into its sections and goes back", async () => {
