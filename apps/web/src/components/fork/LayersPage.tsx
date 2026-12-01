@@ -1,8 +1,9 @@
-import { InboxIcon, MessagesSquareIcon } from "lucide-react";
+import { ChevronDownIcon, InboxIcon, MessagesSquareIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Sheet, SheetPopup, SheetTitle } from "~/components/ui/sheet";
 import { SidebarInset } from "~/components/ui/sidebar";
@@ -22,6 +23,32 @@ type Layer = "life" | "money" | "factory";
 const isLayer = (value: unknown): value is Layer =>
   value === "life" || value === "money" || value === "factory";
 
+const AGENT_MODELS = ["sonnet-5-5", "opus-5-5", "haiku-5-5", "fable-5-2"] as const;
+
+function IssueModelPicker() {
+  const gt = useGT();
+  const [model, setModel] = useState<string>(AGENT_MODELS[0]);
+  return (
+    <Menu>
+      <MenuTrigger
+        render={<Button size="compact" variant="outline" aria-label={gt("Agent model")} />}
+      >
+        <span className="font-mono text-xs">{model}</span>
+        <ChevronDownIcon />
+      </MenuTrigger>
+      <MenuPopup align="end">
+        <MenuRadioGroup value={model} onValueChange={setModel}>
+          {AGENT_MODELS.map((option) => (
+            <MenuRadioItem key={option} value={option}>
+              <span className="font-mono text-xs">{option}</span>
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuPopup>
+    </Menu>
+  );
+}
+
 function InboxSheet(props: {
   data: LayersData;
   open: boolean;
@@ -33,7 +60,7 @@ function InboxSheet(props: {
   const alerts = filter === "issues" ? [] : props.data.moneyAlerts;
   return (
     <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-      <SheetPopup side="right" className="max-w-xl">
+      <SheetPopup side="right" className="max-w-5xl">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3 pe-12">
           <SheetTitle>
             <T>Inbox</T>
@@ -84,8 +111,9 @@ function InboxSheet(props: {
               <p className="text-muted-foreground text-sm">{issue.summary}</p>
               <SharedTooltipTrigger
                 label={gt("Triage from the Inbox arrives in phase C. Use the Issues page for now.")}
-                render={<div className="flex justify-end gap-2 pt-1" />}
+                render={<div className="flex items-center justify-end gap-2 pt-1" />}
               >
+                <IssueModelPicker />
                 <Button
                   size="compact"
                   disabled
