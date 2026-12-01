@@ -284,8 +284,9 @@ export function ForkSidebarBody() {
         type="button"
         className={cn(
           "flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
-          master !== undefined && threadKey(master) === activeKey && "bg-accent",
+          masterChat.active && "bg-accent",
         )}
+        aria-current={masterChat.active ? "page" : undefined}
         onClick={() => {
           if (masterChat.open() === "unavailable") setMasterHelpOpen((open) => !open);
         }}
@@ -300,6 +301,11 @@ export function ForkSidebarBody() {
           </span>
         ) : null}
       </button>
+      {masterChat.draftOpen ? (
+        <p role="status" className="px-2 pb-1 text-muted-foreground text-xs">
+          <T>Send a message to start your master chat. It stays here for later.</T>
+        </p>
+      ) : null}
       {masterHelpOpen && master === undefined && !masterChat.canStart ? (
         <p role="status" className="px-2 pb-1 text-muted-foreground text-xs">
           <MasterChatUnavailable />

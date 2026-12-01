@@ -152,6 +152,19 @@ describe("Master chat row", () => {
     scratch.target = null;
   });
 
+  it("marks an unsent master chat draft as open and says how to start it", async () => {
+    seed();
+    localStorage.removeItem("t3code:fork:master-chat");
+    localStorage.setItem("t3code:fork:master-chat-pending", "true");
+    await using screen = await render(<ForkSidebarBody />, { router: "/draft/abc" });
+    const row = screen.getByRole("button", { name: /^Master chat/ });
+    await expect.element(row).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("status").element().textContent?.replace(/\s+/g, " ")).toContain(
+      "Send a message to start your master chat",
+    );
+    localStorage.removeItem("t3code:fork:master-chat-pending");
+  });
+
   it("explains when this server can't start one", async () => {
     seed();
     localStorage.removeItem("t3code:fork:master-chat");

@@ -20,9 +20,8 @@ export function useMasterChat() {
   const { scratchEnvironmentId, startScratchThread } = useScratchProject();
   const [storedKey, setStoredKey] = useLocalStorage(MASTER_CHAT_KEY, "", Schema.String);
   const [pending, setPending] = useLocalStorage(MASTER_CHAT_PENDING_KEY, false, Schema.Boolean);
-  const routeKey = useLocation({
-    select: (location) => location.pathname.split("/").slice(1, 3).join(":"),
-  });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const routeKey = pathname.split("/").slice(1, 3).join(":");
   const master = threads.find(
     (thread) =>
       `${thread.environmentId}:${thread.id}` === storedKey &&
@@ -49,7 +48,15 @@ export function useMasterChat() {
   }, [routeScratchThread, setStoredKey, setPending]);
 
   const scratchTarget = scratchEnvironmentId(null);
+  // ponytail: any draft counts while a master chat is pending; track the draft id if that misleads.
+  const draftOpen = master === undefined && pending && pathname.startsWith("/draft/");
+  const active =
+    draftOpen || (master !== undefined && `${master.environmentId}:${master.id}` === routeKey);
   const open = (): "opened" | "started" | "unavailable" => {
+    if (active) {
+      document.querySelector<HTMLElement>('[data-testid="composer-editor"]')?.focus();
+      return "opened";
+    }
     if (master) {
       void navigate({
         to: "/$environmentId/$threadId",
@@ -62,5 +69,5 @@ export function useMasterChat() {
     void startScratchThread(scratchTarget);
     return "started";
   };
-  return { master, open, canStart: scratchTarget !== null };
+  return { master, open, active, draftOpen, canStart: scratchTarget !== null };
 }
