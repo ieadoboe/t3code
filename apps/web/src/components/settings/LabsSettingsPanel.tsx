@@ -1,4 +1,5 @@
 import { msg } from "gt-react";
+import { useClassicSidebar } from "../fork/ForkSidebarBody";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
 import { Link } from "@tanstack/react-router";
@@ -38,6 +39,7 @@ export function LabsSettingsPanel() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="beta" title={gt("Beta")}>
+        <ClassicSidebarRow />
         <BoringSidebarRow />
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
@@ -50,6 +52,28 @@ export function LabsSettingsPanel() {
         <AgentFeedbackRow />
       </SettingsSection>
     </SettingsPageContainer>
+  );
+}
+
+function ClassicSidebarRow() {
+  const searchableSetting = useSearchableSetting();
+  const [classicSidebar, setClassicSidebar] = useClassicSidebar();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("classic-sidebar")}
+      devicePreference
+      description={gt(
+        "Use T3's own thread list instead of Master chat, Waiting, Working and Projects.",
+      )}
+      control={
+        <Switch
+          checked={classicSidebar}
+          onCheckedChange={(checked) => setClassicSidebar(Boolean(checked))}
+          aria-label={gt("T3's original sidebar")}
+        />
+      }
+    />
   );
 }
 

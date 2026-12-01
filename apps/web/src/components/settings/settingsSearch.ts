@@ -522,6 +522,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
   {
+    id: "classic-sidebar",
+    title: msg("T3's original sidebar"),
+    to: "/settings/labs",
+    searchTerms: [msg("fork waiting working projects master chat classic sidebar layout")],
+  },
+  {
     id: "boring-sidebar",
     title: msg("Boring sidebar (group by project)"),
     to: "/settings/labs",

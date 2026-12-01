@@ -265,7 +265,7 @@ import {
 } from "./ui/combobox";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
-import { SidebarWaitingSection } from "./fork/SidebarWaitingSection";
+import { ForkSidebarBody, useClassicSidebar } from "./fork/ForkSidebarBody";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { TooltipScrollDismissArea } from "./ui/tooltip";
 import {
@@ -1033,6 +1033,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   });
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const [classicSidebar] = useClassicSidebar();
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
@@ -3416,8 +3417,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           </SidebarGroup>
         }
       >
-        <SidebarGroup className="flex-1" role="presentation">
-          {isSearchingThreads ? null : <SidebarWaitingSection />}
+        {classicSidebar || isSearchingThreads ? null : (
+          <SidebarGroup className="flex-1">
+            <ForkSidebarBody />
+          </SidebarGroup>
+        )}
+        <SidebarGroup
+          className={cn("flex-1", !classicSidebar && !isSearchingThreads && "hidden")}
+          role="presentation"
+        >
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <DndContext
