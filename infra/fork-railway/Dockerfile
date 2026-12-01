@@ -2,7 +2,7 @@
 FROM node:26.13.1-bookworm-slim AS build
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
-RUN npm install -g pnpm
+RUN npm install -g pnpm@12.14.0
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm exec vp run --filter @t3tools/web build && pnpm exec vp run --filter t3 build:bundle

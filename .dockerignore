@@ -1,0 +1,7 @@
+.git
+.t3
+.repos
+**/node_modules
+**/dist
+**/.turbo
+.DS_Store
