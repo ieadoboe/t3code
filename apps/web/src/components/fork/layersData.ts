@@ -43,6 +43,7 @@ export interface LayersData {
   readonly tasks: ReadonlyArray<LifeTask>;
   readonly money: ReadonlyArray<MoneyEntry>;
   readonly balance: { readonly label: string; readonly cents: number; readonly asOf: string };
+  readonly accounts: ReadonlyArray<{ readonly label: string; readonly cents: number }>;
   readonly moneyAlerts: ReadonlyArray<MoneyAlert>;
   readonly triageIssues: ReadonlyArray<TriageIssue>;
 }
@@ -113,6 +114,11 @@ export const sampleLayersData: LayersData = {
     },
   ],
   balance: { label: "Sample chequing", cents: 25_000, asOf: "2026-11-28" },
+  accounts: [
+    { label: "Sample chequing", cents: 25_000 },
+    { label: "Sample savings", cents: 80_000 },
+    { label: "Sample credit card", cents: -12_000 },
+  ],
   moneyAlerts: [
     {
       id: "a1",

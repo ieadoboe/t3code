@@ -11,6 +11,7 @@ import { msg, T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { cn, randomUUID } from "~/lib/utils";
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import {
@@ -353,6 +354,7 @@ const MONEY_TABLES = [
 const MONEY_GRID = "grid grid-cols-[5rem_1fr_9rem_7rem] items-center gap-3";
 
 function MoneyTable(props: {
+  kind: MoneyTableKind;
   title: (typeof MONEY_TABLES)[number]["title"];
   entries: ReadonlyArray<MoneyEntry>;
   onAdd: (what: string, cents: number) => void;
@@ -379,9 +381,7 @@ function MoneyTable(props: {
         <span>
           <T>What</T>
         </span>
-        <span>
-          <T>Category</T>
-        </span>
+        <span>{props.kind === "income" ? <T>Project</T> : <T>Category</T>}</span>
         <span className="text-right">
           <T>Amount</T>
         </span>
@@ -390,7 +390,17 @@ function MoneyTable(props: {
         <div key={entry.id} className={cn(MONEY_GRID, "border-border border-b py-2 text-sm")}>
           <span className="font-mono text-muted-foreground text-xs">{dayLabel(entry.date)}</span>
           <span className="truncate">{entry.what}</span>
-          <span className="truncate text-muted-foreground">{entry.category ?? ""}</span>
+          <span className="min-w-0 truncate">
+            {entry.category === null ? (
+              <span className="text-muted-foreground">
+                {props.kind === "income" ? gt("Set project") : ""}
+              </span>
+            ) : (
+              <Badge variant="outline" size="sm">
+                {entry.category}
+              </Badge>
+            )}
+          </span>
           <span className="text-right font-mono tabular-nums">
             {formatCents(entry.amountCents)}
           </span>
@@ -493,38 +503,21 @@ export function MoneyTab(props: { data: LayersData; today: string }) {
         </SharedTooltipTrigger>
       </div>
       {view === "year" ? (
-        <div className="flex flex-col">
-          {Array.from(
-            { length: 12 },
-            (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`,
-          ).map((m) => {
-            const list = entries.filter((entry) => monthKey(entry.date) === m);
-            const income = sum(list, ["income"]);
-            const out = sum(list, ["bills", "spending"]);
-            return (
-              <button
-                key={m}
-                type="button"
-                className={cn(
-                  MONEY_GRID,
-                  "border-border border-b py-2 text-left text-sm hover:bg-accent",
-                )}
-                onClick={() => {
-                  setMonth(m);
-                  setView("month");
-                }}
-              >
-                <span className="col-span-2">{monthLabel(m, undefined)}</span>
-                <span className="font-mono text-muted-foreground">{formatCents(income)}</span>
-                <span className="text-right font-mono">{formatCents(income - out)}</span>
-              </button>
-            );
-          })}
-        </div>
+        <YearTable
+          year={year}
+          entries={entries}
+          accounts={props.data.accounts}
+          currentMonth={currentMonth}
+          onOpenMonth={(m) => {
+            setMonth(m);
+            setView("month");
+          }}
+        />
       ) : (
         MONEY_TABLES.map((table) => (
           <MoneyTable
             key={table.kind}
+            kind={table.kind}
             title={table.title}
             entries={inMonth.filter((entry) => entry.table === table.kind)}
             onAdd={(what, cents) =>
@@ -543,6 +536,92 @@ export function MoneyTab(props: { data: LayersData; today: string }) {
           />
         ))
       )}
+    </div>
+  );
+}
+
+function YearTable(props: {
+  year: string;
+  entries: ReadonlyArray<MoneyEntry>;
+  accounts: LayersData["accounts"];
+  currentMonth: string;
+  onOpenMonth: (month: string) => void;
+}) {
+  const months = Array.from(
+    { length: 12 },
+    (_, index) => `${props.year}-${String(index + 1).padStart(2, "0")}`,
+  );
+  const total = (month: string, kind: MoneyTableKind) =>
+    props.entries
+      .filter((entry) => entry.table === kind && monthKey(entry.date) === month)
+      .reduce((sum, entry) => sum + entry.amountCents, 0);
+  const rows = [
+    { key: "income", label: msg("Income"), value: (m: string) => total(m, "income") },
+    { key: "bills", label: msg("Bills and fixed"), value: (m: string) => total(m, "bills") },
+    { key: "spending", label: msg("Other spending"), value: (m: string) => total(m, "spending") },
+    {
+      key: "left",
+      label: msg("Left over"),
+      value: (m: string) => total(m, "income") - total(m, "bills") - total(m, "spending"),
+    },
+  ];
+  const mm = useMessages();
+  const cell = (cents: number) => (cents === 0 ? "" : formatCents(cents));
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[56rem] border-collapse text-sm">
+        <thead>
+          <tr className="text-muted-foreground text-xs">
+            <th className="py-2 pe-3 text-left font-normal" />
+            {months.map((m) => (
+              <th key={m} className="px-1 py-2 text-right font-normal">
+                <button
+                  type="button"
+                  className={cn(
+                    "hover:text-foreground",
+                    m === props.currentMonth && "text-foreground",
+                  )}
+                  onClick={() => props.onOpenMonth(m)}
+                >
+                  {new Date(`${m}-01T12:00:00Z`).toLocaleDateString(undefined, {
+                    month: "short",
+                    timeZone: "UTC",
+                  })}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key} className="border-border border-t">
+              <td className={cn("py-2 pe-3", row.key === "left" && "font-medium")}>
+                {mm(row.label)}
+              </td>
+              {months.map((m) => (
+                <td key={m} className="px-1 py-2 text-right font-mono text-xs tabular-nums">
+                  {cell(row.value(m))}
+                </td>
+              ))}
+            </tr>
+          ))}
+          <tr className="border-border border-t">
+            <td className="pt-4 pb-1 font-medium text-muted-foreground text-xs" colSpan={13}>
+              <T>Accounts</T>
+            </td>
+          </tr>
+          {props.accounts.map((account) => (
+            <tr key={account.label} className="border-border border-t">
+              <td className="py-2 pe-3">{account.label}</td>
+              {months.map((m) => (
+                <td key={m} className="px-1 py-2 text-right font-mono text-xs tabular-nums">
+                  {m === props.currentMonth ? formatCents(account.cents) : ""}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
