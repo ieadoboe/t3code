@@ -1,10 +1,29 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FilterIcon,
+  PlusIcon,
+  SearchIcon,
+} from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { cn, randomUUID } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
+import { ProjectFavicon } from "~/components/ProjectFavicon";
+import {
+  Menu,
+  MenuItem,
+  MenuItemDetail,
+  MenuItemLabel,
+  MenuPopup,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuTrigger,
+} from "~/components/ui/menu";
+import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { useVisibleThreadShells } from "~/state/entities";
@@ -87,11 +106,65 @@ function GroupHeader(props: { title: ReactNode; count: number; action?: ReactNod
   );
 }
 
+function repoLabel(project: SidebarProjectSnapshot) {
+  const repo = project.repositoryIdentity;
+  return repo?.owner && repo.name ? `${repo.owner}/${repo.name}` : null;
+}
+
+function ProjectPicker(props: {
+  projects: ReadonlyArray<SidebarProjectSnapshot>;
+  value: string | null;
+  onChange: (projectKey: string | null) => void;
+}) {
+  const gt = useGT();
+  const selected = props.projects.find((project) => project.projectKey === props.value) ?? null;
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            size="compact"
+            variant="ghost-muted"
+            className="w-full justify-start"
+            aria-label={gt("Project")}
+          />
+        }
+      >
+        {selected ? (
+          <>
+            <ProjectFavicon project={selected} className="size-3.5" />
+            <span className="min-w-0 flex-1 truncate text-left text-foreground">
+              {selected.displayName}
+            </span>
+          </>
+        ) : (
+          <span className="flex-1 text-left">{gt("Set project")}</span>
+        )}
+        <ChevronDownIcon className="size-3.5 opacity-60" />
+      </MenuTrigger>
+      <MenuPopup align="start">
+        {props.projects.map((project) => (
+          <MenuItem key={project.projectKey} onClick={() => props.onChange(project.projectKey)}>
+            <ProjectFavicon project={project} className="size-3.5" />
+            <MenuItemLabel>{project.displayName}</MenuItemLabel>
+            <MenuItemDetail>{repoLabel(project) ?? gt("no repo")}</MenuItemDetail>
+          </MenuItem>
+        ))}
+        {selected ? (
+          <MenuItem onClick={() => props.onChange(null)}>
+            <MenuItemLabel>{gt("No project")}</MenuItemLabel>
+          </MenuItem>
+        ) : null}
+      </MenuPopup>
+    </Menu>
+  );
+}
+
 const TASK_GRID = "grid grid-cols-[1fr_11rem_8rem] items-center gap-3";
 
 function TaskRow(props: {
   task: LifeTask;
-  projectNames: ReadonlyArray<string>;
+  projects: ReadonlyArray<SidebarProjectSnapshot>;
   onChange: (task: LifeTask) => void;
   today: string;
 }) {
@@ -116,19 +189,11 @@ function TaskRow(props: {
           onChange={(event) => props.onChange({ ...task, title: event.target.value })}
         />
       </label>
-      <select
-        className="h-7 rounded-md border border-transparent bg-transparent px-1 text-muted-foreground text-sm hover:border-border"
-        value={task.projectKey ?? ""}
-        aria-label={gt("Project")}
-        onChange={(event) => props.onChange({ ...task, projectKey: event.target.value || null })}
-      >
-        <option value="">{gt("Set project")}</option>
-        {props.projectNames.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-      </select>
+      <ProjectPicker
+        projects={props.projects}
+        value={task.projectKey}
+        onChange={(projectKey) => props.onChange({ ...task, projectKey })}
+      />
       <input
         type="date"
         className="h-7 bg-transparent font-mono text-muted-foreground text-xs outline-none"
@@ -147,8 +212,16 @@ export function LifeTab(props: { data: LayersData; today: string }) {
   const [tasks, setTasks] = useState(props.data.tasks);
   const [draft, setDraft] = useState("");
   const [carriedOpen, setCarriedOpen] = useState(false);
-  const projectNames = useSidebarProjectGroups().map((group) => group.displayName);
-  const groups = groupLifeTasks(tasks, month);
+  const projects = useSidebarProjectGroups().filter((group) => !group.archived);
+  const [query, setQuery] = useState("");
+  const [projectFilter, setProjectFilter] = useState("all");
+  const visibleTasks = tasks.filter(
+    (task) =>
+      task.title.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (projectFilter === "all" ||
+        (projectFilter === "none" ? task.projectKey === null : task.projectKey === projectFilter)),
+  );
+  const groups = groupLifeTasks(visibleTasks, month);
   const monthOnly = (value: string) =>
     new Date(`${value}-01T12:00:00Z`).toLocaleDateString(undefined, {
       month: "long",
@@ -168,17 +241,40 @@ export function LifeTab(props: { data: LayersData; today: string }) {
     setDraft("");
   };
   const row = (task: LifeTask) => (
-    <TaskRow
-      key={task.id}
-      task={task}
-      projectNames={projectNames}
-      onChange={update}
-      today={props.today}
-    />
+    <TaskRow key={task.id} task={task} projects={projects} onChange={update} today={props.today} />
   );
   return (
     <div className="flex flex-col gap-4">
-      <MonthSwitcher month={month} currentMonth={currentMonth} onChange={setMonth} />
+      <div className="flex items-center gap-2">
+        <MonthSwitcher month={month} currentMonth={currentMonth} onChange={setMonth} />
+        <div className="flex-1" />
+        <label className="flex h-8 w-56 items-center gap-2 rounded-lg border border-border px-2 text-sm">
+          <SearchIcon className="size-3.5 text-muted-foreground" />
+          <input
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+            placeholder={gt("Search tasks")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <Menu>
+          <MenuTrigger render={<Button size="compact" variant="outline" />}>
+            <FilterIcon />
+            <T>Filters</T>
+          </MenuTrigger>
+          <MenuPopup align="end">
+            <MenuRadioGroup value={projectFilter} onValueChange={setProjectFilter}>
+              <MenuRadioItem value="all">{gt("All projects")}</MenuRadioItem>
+              <MenuRadioItem value="none">{gt("No project")}</MenuRadioItem>
+              {projects.map((project) => (
+                <MenuRadioItem key={project.projectKey} value={project.projectKey}>
+                  {project.displayName}
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+          </MenuPopup>
+        </Menu>
+      </div>
       <div>
         <div className={cn(TASK_GRID, "border-border border-b pb-2 text-muted-foreground text-xs")}>
           <span>
