@@ -11,7 +11,7 @@ export interface FactoryThread {
 }
 
 /** What a thread needs from its owner, in the words the sidebar and Factory use. */
-function classifyFactoryThread(thread: EnvironmentThreadShell): FactoryThread {
+export function classifyFactoryThread(thread: EnvironmentThreadShell): FactoryThread {
   const status = resolveSidebarRowStatus(thread);
   const attention: AttentionKind | null =
     status === "approval"

@@ -4,6 +4,7 @@ import { T, useGT } from "gt-react";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Sheet, SheetPopup, SheetTitle } from "~/components/ui/sheet";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
@@ -11,6 +12,7 @@ import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { isElectron } from "~/env";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
+import { useScratchProject } from "~/hooks/useScratchProject";
 import { useVisibleThreadShells } from "~/state/entities";
 
 import { sampleLayersData, type LayersData } from "./layersData";
@@ -81,7 +83,10 @@ function InboxSheet(props: {
               </div>
               <h3 className="font-medium text-sm">{issue.title}</h3>
               <p className="text-muted-foreground text-sm">{issue.summary}</p>
-              <div className="flex justify-end gap-2 pt-1">
+              <SharedTooltipTrigger
+                label={gt("Triage from the Inbox arrives in phase C. Use the Issues page for now.")}
+                render={<div className="flex justify-end gap-2 pt-1" />}
+              >
                 <Button
                   size="compact"
                   disabled
@@ -95,7 +100,7 @@ function InboxSheet(props: {
                 <Button size="compact" variant="outline" disabled>
                   <T>Close</T>
                 </Button>
-              </div>
+              </SharedTooltipTrigger>
             </article>
           ))}
           {alerts.map((alert) => (
@@ -126,8 +131,10 @@ function InboxSheet(props: {
 function MasterChatColumn() {
   const navigate = useNavigate();
   const threads = useVisibleThreadShells();
+  const { scratchEnvironmentId, startScratchThread } = useScratchProject();
+  const scratchTarget = scratchEnvironmentId(null);
   const master = threads.find(
-    (thread) => thread.pinnedAt !== null && thread.title.trim().toLowerCase() === "master chat",
+    (thread) => thread.archivedAt === null && thread.title.trim().toLowerCase() === "master chat",
   );
   return (
     <aside className="hidden w-80 shrink-0 flex-col gap-3 border-border border-s p-4 lg:flex">
@@ -148,9 +155,24 @@ function MasterChatColumn() {
           <T>Open master chat</T>
         </Button>
       ) : (
-        <p className="text-muted-foreground text-sm">
-          <T>Pin a thread named “Master chat” to keep it here.</T>
-        </p>
+        <>
+          <Button
+            variant="outline"
+            disabled={scratchTarget === null}
+            onClick={() => {
+              if (scratchTarget !== null) void startScratchThread(scratchTarget);
+            }}
+          >
+            <T>Start master chat</T>
+          </Button>
+          <p className="text-muted-foreground text-xs">
+            {scratchTarget === null ? (
+              <T>This machine has no folder for threads without a project.</T>
+            ) : (
+              <T>Starts a thread without a project. Name it “Master chat” to keep it here.</T>
+            )}
+          </p>
+        </>
       )}
     </aside>
   );

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 
 import { cn, randomUUID } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { useVisibleThreadShells } from "~/state/entities";
 import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
@@ -374,9 +375,11 @@ export function MoneyTab(props: { data: LayersData; today: string }) {
         <span className="font-mono">{formatCents(props.data.balance.cents)}</span>
         <span className="text-muted-foreground text-xs">{dayLabel(props.data.balance.asOf)}</span>
         <div className="flex-1" />
-        <Button size="compact" disabled title={gt("Writes to Coach arrive in phase B")}>
-          <T>Update balance</T>
-        </Button>
+        <SharedTooltipTrigger label={gt("Writing to Coach arrives in phase B")} render={<span />}>
+          <Button size="compact" disabled>
+            <T>Update balance</T>
+          </Button>
+        </SharedTooltipTrigger>
       </div>
       {view === "year" ? (
         <div className="flex flex-col">
