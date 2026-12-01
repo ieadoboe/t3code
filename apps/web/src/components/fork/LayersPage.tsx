@@ -16,6 +16,7 @@ import { useScratchProject } from "~/hooks/useScratchProject";
 import { useVisibleThreadShells } from "~/state/entities";
 
 import { sampleLayersData, type LayersData } from "./layersData";
+import { MasterChatUnavailable } from "./ForkSidebarBody";
 import { FactoryTab, LifeTab, MoneyTab } from "./LayersTabs";
 
 type Layer = "life" | "money" | "factory";
@@ -167,7 +168,7 @@ function MasterChatColumn() {
           </Button>
           <p className="text-muted-foreground text-xs">
             {scratchTarget === null ? (
-              <T>This machine has no folder for threads without a project.</T>
+              <MasterChatUnavailable />
             ) : (
               <T>Starts a thread without a project. Name it “Master chat” to keep it here.</T>
             )}

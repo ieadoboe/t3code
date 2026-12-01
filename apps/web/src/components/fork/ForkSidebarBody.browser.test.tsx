@@ -19,8 +19,15 @@ import { ForkSidebarBody, useClassicSidebar } from "./ForkSidebarBody";
 
 vi.mock("../../state/entities", { spy: true });
 vi.mock("../../hooks/useSidebarProjectGroups", { spy: true });
+const scratch = vi.hoisted(() => ({
+  target: null as string | null,
+  start: (() => undefined) as (environmentId: string) => void,
+}));
 vi.mock("../../hooks/useScratchProject", () => ({
-  useScratchProject: () => ({ scratchEnvironmentId: () => null, startScratchThread: vi.fn() }),
+  useScratchProject: () => ({
+    scratchEnvironmentId: () => scratch.target,
+    startScratchThread: (environmentId: string) => scratch.start(environmentId),
+  }),
 }));
 vi.mock("../../hooks/useHandleNewThread", () => ({ useNewThreadHandler: () => vi.fn() }));
 
@@ -120,6 +127,39 @@ describe("ForkSidebarBody", () => {
     expect(screen.container.textContent).not.toContain("Busy agent");
     await userEvent.click(screen.getByRole("button", { name: "Projects" }));
     await expect.element(screen.getByText("Busy agent")).toBeVisible();
+  });
+});
+
+describe("Master chat row", () => {
+  it("opens the existing master chat", async () => {
+    seed();
+    vi.mocked(useVisibleThreadShells).mockReturnValue([
+      thread(7, "alpha", { title: "Master chat" }),
+    ]);
+    await using screen = await render(<ForkSidebarBody />);
+    await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
+    await vi.waitFor(() => expect(screen.router!.state.location.pathname).toBe("/local/thread-7"));
+  });
+
+  it("starts a thread without a project when none exists", async () => {
+    seed();
+    const start = vi.fn();
+    scratch.target = "local";
+    scratch.start = start;
+    await using screen = await render(<ForkSidebarBody />);
+    await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
+    expect(start).toHaveBeenCalledWith("local");
+    scratch.target = null;
+  });
+
+  it("explains when this server can't start one", async () => {
+    seed();
+    scratch.target = null;
+    await using screen = await render(<ForkSidebarBody />);
+    await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
+    const status = screen.getByRole("status");
+    await expect.element(status).toBeVisible();
+    expect(status.element().textContent?.replace(/\s+/g, " ")).toContain("start the master chat");
   });
 });
 

@@ -101,6 +101,13 @@ function ThreadRow(props: {
   );
 }
 
+/** Why a master chat can't start here, and what fixes it. */
+export function MasterChatUnavailable() {
+  return (
+    <T>Can't start the master chat because this server keeps its data inside a git repository.</T>
+  );
+}
+
 function projectRefKey(ref: { environmentId: string; projectId: string }) {
   return `${ref.environmentId}:${ref.projectId}`;
 }
@@ -114,6 +121,7 @@ export function ForkSidebarBody() {
   const groups = useSidebarProjectGroups().filter((group) => !group.archived);
   const [openProjectKey, setOpenProjectKey] = useState<string | null>(null);
   const [settledOpen, setSettledOpen] = useState(false);
+  const [masterHelpOpen, setMasterHelpOpen] = useState(false);
   const [now] = useState(() => Date.now());
   const activeKey = useLocation({
     select: (location) => location.pathname.split("/").slice(1, 3).join(":"),
@@ -275,11 +283,14 @@ export function ForkSidebarBody() {
     <nav className="flex flex-col px-1" aria-label={gt("Threads")}>
       <button
         type="button"
-        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-60"
-        disabled={master === undefined && scratchTarget === null}
+        className={cn(
+          "flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
+          master !== undefined && threadKey(master) === activeKey && "bg-accent",
+        )}
         onClick={() => {
           if (master) openThread(master);
           else if (scratchTarget !== null) void startScratchThread(scratchTarget);
+          else setMasterHelpOpen((open) => !open);
         }}
       >
         <MessagesSquareIcon className="size-4 text-muted-foreground" />
@@ -292,6 +303,11 @@ export function ForkSidebarBody() {
           </span>
         ) : null}
       </button>
+      {masterHelpOpen && master === undefined && scratchTarget === null ? (
+        <p role="status" className="px-2 pb-1 text-muted-foreground text-xs">
+          <MasterChatUnavailable />
+        </p>
+      ) : null}
       {waiting.length > 0 ? (
         <>
           <SectionHeading count={waiting.length}>
