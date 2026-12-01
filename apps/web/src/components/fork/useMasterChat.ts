@@ -4,6 +4,8 @@ import { useEffect } from "react";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useScratchProject } from "~/hooks/useScratchProject";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useRightPanelStore } from "~/rightPanelStore";
 import { useProjects, useVisibleThreadShells } from "~/state/entities";
 
 const MASTER_CHAT_KEY = "t3code:fork:master-chat";
@@ -52,7 +54,20 @@ export function useMasterChat() {
   const draftOpen = master === undefined && pending && pathname.startsWith("/draft/");
   const active =
     draftOpen || (master !== undefined && `${master.environmentId}:${master.id}` === routeKey);
-  const open = (): "opened" | "started" | "unavailable" => {
+  const routeThread = threads.find((thread) => `${thread.environmentId}:${thread.id}` === routeKey);
+  const open = (): "opened" | "docked" | "started" | "unavailable" => {
+    if (
+      master &&
+      routeThread &&
+      routeThread.id !== master.id &&
+      routeThread.environmentId === master.environmentId
+    ) {
+      // Another thread is open: show the master chat beside it instead of leaving it.
+      useRightPanelStore
+        .getState()
+        .openThread(scopeThreadRef(routeThread.environmentId, routeThread.id), master.id);
+      return "docked";
+    }
     if (active) {
       document.querySelector<HTMLElement>('[data-testid="composer-editor"]')?.focus();
       return "opened";

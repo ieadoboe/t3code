@@ -13,6 +13,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
+import { useRightPanelStore } from "../../rightPanelStore";
 import { useVisibleThreadShells } from "../../state/entities";
 import { makeThreadFixture } from "../../test-fixtures";
 import { ForkSidebarBody, useClassicSidebar } from "./ForkSidebarBody";
@@ -138,6 +139,21 @@ describe("Master chat row", () => {
     await using screen = await render(<ForkSidebarBody />);
     await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
     await vi.waitFor(() => expect(screen.router!.state.location.pathname).toBe("/local/thread-7"));
+  });
+
+  it("docks the master chat beside another open thread", async () => {
+    seed();
+    vi.mocked(useVisibleThreadShells).mockReturnValue([thread(7, "alpha"), thread(8, "alpha")]);
+    localStorage.setItem("t3code:fork:master-chat", JSON.stringify("local:thread-7"));
+    const openThread = vi.spyOn(useRightPanelStore.getState(), "openThread");
+    await using screen = await render(<ForkSidebarBody />, { router: "/local/thread-8" });
+    await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
+    expect(openThread).toHaveBeenCalledWith(
+      { environmentId: "local", threadId: "thread-8" },
+      "thread-7",
+    );
+    expect(screen.router!.state.location.pathname).toBe("/local/thread-8");
+    openThread.mockRestore();
   });
 
   it("starts a thread without a project when none is remembered", async () => {
