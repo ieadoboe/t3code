@@ -1,0 +1,507 @@
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
+import { msg, T, useGT, useMessages } from "gt-react";
+import { useState, type ReactNode } from "react";
+
+import { cn, randomUUID } from "~/lib/utils";
+import { Button } from "~/components/ui/button";
+import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
+import { useVisibleThreadShells } from "~/state/entities";
+import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
+
+import { groupFactoryProjects, type AttentionKind } from "./factoryData";
+import {
+  formatCents,
+  groupLifeTasks,
+  monthKey,
+  shiftMonth,
+  type LayersData,
+  type LifeTask,
+  type MoneyEntry,
+  type MoneyTableKind,
+} from "./layersData";
+
+function monthLabel(month: string, locale: string | undefined) {
+  return new Date(`${month}-01T12:00:00Z`).toLocaleDateString(locale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function dayLabel(date: string) {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function MonthSwitcher(props: {
+  month: string;
+  currentMonth: string;
+  onChange: (month: string) => void;
+}) {
+  const gt = useGT();
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 rounded-lg border border-border px-1">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={gt("Previous month")}
+          onClick={() => props.onChange(shiftMonth(props.month, -1))}
+        >
+          <ChevronLeftIcon />
+        </Button>
+        <span className="min-w-32 text-center font-medium text-sm">
+          {monthLabel(props.month, undefined)}
+        </span>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={gt("Next month")}
+          onClick={() => props.onChange(shiftMonth(props.month, 1))}
+        >
+          <ChevronRightIcon />
+        </Button>
+      </div>
+      {props.month === props.currentMonth ? null : (
+        <Button size="compact" variant="ghost" onClick={() => props.onChange(props.currentMonth)}>
+          <T>This month</T>
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function GroupHeader(props: { title: ReactNode; count: number; action?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 border-border border-b py-2 font-medium text-sm">
+      <span>{props.title}</span>
+      <span className="text-muted-foreground tabular-nums">{props.count}</span>
+      <div className="flex-1" />
+      {props.action}
+    </div>
+  );
+}
+
+const TASK_GRID = "grid grid-cols-[1fr_11rem_8rem] items-center gap-3";
+
+function TaskRow(props: {
+  task: LifeTask;
+  projectNames: ReadonlyArray<string>;
+  onChange: (task: LifeTask) => void;
+  today: string;
+}) {
+  const gt = useGT();
+  const { task } = props;
+  return (
+    <div className={cn(TASK_GRID, "border-border border-b py-2 text-sm")}>
+      <label className="flex min-w-0 items-center gap-3">
+        <input
+          type="checkbox"
+          className="size-4 shrink-0 accent-primary"
+          checked={task.doneAt !== null}
+          aria-label={gt("Done")}
+          onChange={(event) =>
+            props.onChange({ ...task, doneAt: event.target.checked ? props.today : null })
+          }
+        />
+        <input
+          className="min-w-0 flex-1 truncate bg-transparent outline-none"
+          value={task.title}
+          aria-label={gt("Task")}
+          onChange={(event) => props.onChange({ ...task, title: event.target.value })}
+        />
+      </label>
+      <select
+        className="h-7 rounded-md border border-transparent bg-transparent px-1 text-muted-foreground text-sm hover:border-border"
+        value={task.projectKey ?? ""}
+        aria-label={gt("Project")}
+        onChange={(event) => props.onChange({ ...task, projectKey: event.target.value || null })}
+      >
+        <option value="">{gt("Set project")}</option>
+        {props.projectNames.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <input
+        type="date"
+        className="h-7 bg-transparent font-mono text-muted-foreground text-xs outline-none"
+        value={task.due}
+        aria-label={gt("Due")}
+        onChange={(event) => props.onChange({ ...task, due: event.target.value || task.due })}
+      />
+    </div>
+  );
+}
+
+export function LifeTab(props: { data: LayersData; today: string }) {
+  const gt = useGT();
+  const currentMonth = monthKey(props.today);
+  const [month, setMonth] = useState(currentMonth);
+  const [tasks, setTasks] = useState(props.data.tasks);
+  const [draft, setDraft] = useState("");
+  const [carriedOpen, setCarriedOpen] = useState(false);
+  const projectNames = useSidebarProjectGroups().map((group) => group.displayName);
+  const groups = groupLifeTasks(tasks, month);
+  const update = (next: LifeTask) =>
+    setTasks((all) => all.map((task) => (task.id === next.id ? next : task)));
+  const addTask = () => {
+    const title = draft.trim();
+    if (title === "") return;
+    setTasks((all) => [
+      ...all,
+      { id: randomUUID(), title, projectKey: null, due: `${month}-28`, doneAt: null },
+    ]);
+    setDraft("");
+  };
+  const row = (task: LifeTask) => (
+    <TaskRow
+      key={task.id}
+      task={task}
+      projectNames={projectNames}
+      onChange={update}
+      today={props.today}
+    />
+  );
+  return (
+    <div className="flex flex-col gap-4">
+      <MonthSwitcher month={month} currentMonth={currentMonth} onChange={setMonth} />
+      <div>
+        <div className={cn(TASK_GRID, "border-border border-b pb-2 text-muted-foreground text-xs")}>
+          <span>
+            <T>Task</T>
+          </span>
+          <span>
+            <T>Project</T>
+          </span>
+          <span>
+            <T>Due</T>
+          </span>
+        </div>
+        <GroupHeader title={<T>Open</T>} count={groups.open.length} />
+        {groups.open.map(row)}
+        <label className="flex items-center gap-3 border-border border-b py-2 text-sm">
+          <PlusIcon className="size-4 text-muted-foreground" />
+          <input
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+            placeholder={gt("Add a task")}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") addTask();
+            }}
+          />
+        </label>
+        {groups.carried.length > 0 ? (
+          <>
+            <GroupHeader
+              title={
+                <button type="button" onClick={() => setCarriedOpen((open) => !open)}>
+                  <T>Carried over</T>
+                </button>
+              }
+              count={groups.carried.length}
+              action={
+                <Button
+                  size="compact"
+                  variant="ghost"
+                  onClick={() =>
+                    setTasks((all) =>
+                      all.map((task) =>
+                        groups.carried.includes(task) ? { ...task, due: `${month}-28` } : task,
+                      ),
+                    )
+                  }
+                >
+                  <T>Move all to this month</T>
+                </Button>
+              }
+            />
+            {carriedOpen ? groups.carried.map(row) : null}
+          </>
+        ) : null}
+        <GroupHeader title={<T>Done</T>} count={groups.done.length} />
+        {groups.done.map(row)}
+      </div>
+    </div>
+  );
+}
+
+const MONEY_TABLES = [
+  { kind: "income", title: msg("Income") },
+  { kind: "bills", title: msg("Bills and fixed payments") },
+  { kind: "spending", title: msg("Other spending") },
+] satisfies ReadonlyArray<{ kind: MoneyTableKind; title: unknown }>;
+
+const MONEY_GRID = "grid grid-cols-[5rem_1fr_9rem_7rem] items-center gap-3";
+
+function MoneyTable(props: {
+  title: (typeof MONEY_TABLES)[number]["title"];
+  entries: ReadonlyArray<MoneyEntry>;
+  onAdd: (what: string, cents: number) => void;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const [what, setWhat] = useState("");
+  const [amount, setAmount] = useState("");
+  const total = props.entries.reduce((sum, entry) => sum + entry.amountCents, 0);
+  const add = () => {
+    const cents = Math.round(Number(amount) * 100);
+    if (what.trim() === "" || !Number.isFinite(cents) || cents <= 0) return;
+    props.onAdd(what.trim(), cents);
+    setWhat("");
+    setAmount("");
+  };
+  return (
+    <section className="flex flex-col">
+      <h2 className="py-2 font-medium text-sm">{m(props.title)}</h2>
+      <div className={cn(MONEY_GRID, "border-border border-b pb-2 text-muted-foreground text-xs")}>
+        <span>
+          <T>Date</T>
+        </span>
+        <span>
+          <T>What</T>
+        </span>
+        <span>
+          <T>Category</T>
+        </span>
+        <span className="text-right">
+          <T>Amount</T>
+        </span>
+      </div>
+      {props.entries.map((entry) => (
+        <div key={entry.id} className={cn(MONEY_GRID, "border-border border-b py-2 text-sm")}>
+          <span className="font-mono text-muted-foreground text-xs">{dayLabel(entry.date)}</span>
+          <span className="truncate">{entry.what}</span>
+          <span className="truncate text-muted-foreground">{entry.category ?? ""}</span>
+          <span className="text-right font-mono tabular-nums">
+            {formatCents(entry.amountCents)}
+          </span>
+        </div>
+      ))}
+      <div className={cn(MONEY_GRID, "border-border border-b py-2 text-sm")}>
+        <PlusIcon className="size-4 text-muted-foreground" />
+        <input
+          className="min-w-0 bg-transparent outline-none placeholder:text-muted-foreground"
+          placeholder={gt("Add a row")}
+          value={what}
+          onChange={(event) => setWhat(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") add();
+          }}
+        />
+        <span />
+        <input
+          className="bg-transparent text-right font-mono outline-none placeholder:text-muted-foreground"
+          inputMode="decimal"
+          placeholder="0.00"
+          aria-label={gt("Amount")}
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") add();
+          }}
+        />
+      </div>
+      <div className={cn(MONEY_GRID, "py-2 text-sm")}>
+        <span className="col-span-3 text-muted-foreground">
+          <T>Total</T>
+        </span>
+        <span className="text-right font-medium font-mono tabular-nums">{formatCents(total)}</span>
+      </div>
+    </section>
+  );
+}
+
+export function MoneyTab(props: { data: LayersData; today: string }) {
+  const gt = useGT();
+  const currentMonth = monthKey(props.today);
+  const [month, setMonth] = useState(currentMonth);
+  const [view, setView] = useState<"month" | "year">("month");
+  const [entries, setEntries] = useState(props.data.money);
+  const inMonth = entries.filter((entry) => monthKey(entry.date) === month);
+  const sum = (list: ReadonlyArray<MoneyEntry>, kinds: ReadonlyArray<MoneyTableKind>) =>
+    list.filter((e) => kinds.includes(e.table)).reduce((total, e) => total + e.amountCents, 0);
+  const totalIn = sum(inMonth, ["income"]);
+  const totalOut = sum(inMonth, ["bills", "spending"]);
+  const year = month.slice(0, 4);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        {view === "month" ? (
+          <MonthSwitcher month={month} currentMonth={currentMonth} onChange={setMonth} />
+        ) : (
+          <span className="font-medium text-sm">{year}</span>
+        )}
+        <ToggleGroup
+          aria-label={gt("Money view")}
+          variant="segmented"
+          value={[view]}
+          onValueChange={(next) => {
+            if (next[0] === "month" || next[0] === "year") setView(next[0]);
+          }}
+        >
+          <Toggle value="month">
+            <T>Month</T>
+          </Toggle>
+          <Toggle value="year">
+            <T>Year</T>
+          </Toggle>
+        </ToggleGroup>
+        <div className="flex-1" />
+        {view === "month" ? (
+          <div className="flex items-center gap-4 text-muted-foreground text-sm">
+            <span>
+              <T>In</T> <span className="font-mono text-foreground">{formatCents(totalIn)}</span>
+            </span>
+            <span>
+              <T>Out</T> <span className="font-mono text-foreground">{formatCents(totalOut)}</span>
+            </span>
+            <span>
+              <T>Left over</T>{" "}
+              <span className="font-mono text-foreground">{formatCents(totalIn - totalOut)}</span>
+            </span>
+          </div>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-3 rounded-lg bg-card px-3 py-2 text-sm">
+        <span className="text-muted-foreground">{props.data.balance.label}</span>
+        <span className="font-mono">{formatCents(props.data.balance.cents)}</span>
+        <span className="text-muted-foreground text-xs">{dayLabel(props.data.balance.asOf)}</span>
+        <div className="flex-1" />
+        <Button size="compact" disabled title={gt("Writes to Coach arrive in phase B")}>
+          <T>Update balance</T>
+        </Button>
+      </div>
+      {view === "year" ? (
+        <div className="flex flex-col">
+          {Array.from(
+            { length: 12 },
+            (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`,
+          ).map((m) => {
+            const list = entries.filter((entry) => monthKey(entry.date) === m);
+            const income = sum(list, ["income"]);
+            const out = sum(list, ["bills", "spending"]);
+            return (
+              <button
+                key={m}
+                type="button"
+                className={cn(
+                  MONEY_GRID,
+                  "border-border border-b py-2 text-left text-sm hover:bg-accent",
+                )}
+                onClick={() => {
+                  setMonth(m);
+                  setView("month");
+                }}
+              >
+                <span className="col-span-2">{monthLabel(m, undefined)}</span>
+                <span className="font-mono text-muted-foreground">{formatCents(income)}</span>
+                <span className="text-right font-mono">{formatCents(income - out)}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        MONEY_TABLES.map((table) => (
+          <MoneyTable
+            key={table.kind}
+            title={table.title}
+            entries={inMonth.filter((entry) => entry.table === table.kind)}
+            onAdd={(what, cents) =>
+              setEntries((all) => [
+                ...all,
+                {
+                  id: randomUUID(),
+                  table: table.kind,
+                  date: month === currentMonth ? props.today : `${month}-01`,
+                  what,
+                  category: null,
+                  amountCents: cents,
+                },
+              ])
+            }
+          />
+        ))
+      )}
+    </div>
+  );
+}
+
+const ATTENTION_LABEL = {
+  answer: msg("Needs answer"),
+  approve: msg("Needs approval"),
+  review: msg("Ready to review"),
+} satisfies Record<AttentionKind, unknown>;
+
+export function FactoryTab() {
+  const gt = useGT();
+  const m = useMessages();
+  const navigate = useNavigate();
+  const threads = useVisibleThreadShells();
+  const projectGroups = useSidebarProjectGroups();
+  const nameByKey = new Map(
+    projectGroups.flatMap((group) =>
+      group.memberProjectRefs.map(
+        (ref) => [`${ref.environmentId}:${ref.projectId}`, group.displayName] as const,
+      ),
+    ),
+  );
+  const projects = groupFactoryProjects(threads, nameByKey);
+  const agentCount = projects.reduce((n, p) => n + p.threads.length, 0);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <span className="font-medium text-sm">
+          <T>Agents</T> <span className="tabular-nums">{agentCount}</span>
+        </span>
+        <div className="flex-1" />
+        <Button size="compact" variant="ghost" onClick={() => void navigate({ to: "/usage" })}>
+          <T>Open usage</T>
+        </Button>
+      </div>
+      {projects.length === 0 ? (
+        <p className="py-12 text-center text-muted-foreground text-sm">
+          <T>No agents are working and nothing is waiting on you.</T>
+        </p>
+      ) : (
+        projects.map((project) => (
+          <section key={project.key} className="flex flex-col">
+            <h2 className="py-2 font-medium text-sm">{project.name}</h2>
+            {project.threads.map(({ thread, attention }) => (
+              <button
+                key={`${thread.environmentId}:${thread.id}`}
+                type="button"
+                className="flex flex-col items-start gap-0.5 rounded-md px-3 py-2 text-left hover:bg-accent"
+                onClick={() =>
+                  void navigate({
+                    to: "/$environmentId/$threadId",
+                    params: { environmentId: thread.environmentId, threadId: thread.id },
+                  })
+                }
+              >
+                <span className="text-sm">{thread.title}</span>
+                <span
+                  className={cn(
+                    "text-xs",
+                    attention === null ? "text-muted-foreground" : "text-foreground/80",
+                  )}
+                >
+                  {attention === null ? gt("Working") : m(ATTENTION_LABEL[attention])}
+                  {thread.branch ? (
+                    <span className="text-muted-foreground"> · {thread.branch}</span>
+                  ) : null}
+                </span>
+              </button>
+            ))}
+          </section>
+        ))
+      )}
+    </div>
+  );
+}
