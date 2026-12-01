@@ -94,4 +94,44 @@ describe("proposeImport", () => {
     const proposal = proposeImport({ text, existing: [], bills });
     expect(proposal.entries.filter((e) => e.billId !== null)).toEqual([]);
   });
+
+  it("keeps two identical purchases on one day, and re-importing still adds nothing", () => {
+    const text =
+      "Date,Description,Amount\n2026-12-02,SAMPLE COFFEE,-5.00\n2026-12-02,SAMPLE COFFEE,-5.00";
+    const learnedCoffee = [
+      {
+        date: "2026-11-01",
+        description: "SAMPLE COFFEE",
+        amountCents: -500,
+        category: "Eating out",
+      },
+    ];
+    const first = proposeImport({ text, existing: learnedCoffee, bills: [] });
+    expect(first.entries).toHaveLength(2);
+    const accepted = first.entries.map((e) => ({
+      date: e.row.date,
+      description: e.row.description,
+      amountCents: e.row.amountCents,
+      category: e.category,
+    }));
+    const second = proposeImport({ text, existing: [...learnedCoffee, ...accepted], bills: [] });
+    expect(second.entries).toEqual([]);
+    expect(second.duplicates).toHaveLength(2);
+  });
+
+  it("adds only the new one when a file has one more identical purchase than recorded", () => {
+    const text =
+      "Date,Description,Amount\n2026-12-02,SAMPLE COFFEE,-5.00\n2026-12-02,SAMPLE COFFEE,-5.00";
+    const existing = [
+      {
+        date: "2026-12-02",
+        description: "SAMPLE COFFEE",
+        amountCents: -500,
+        category: "Eating out",
+      },
+    ];
+    const proposal = proposeImport({ text, existing, bills: [] });
+    expect(proposal.duplicates).toHaveLength(1);
+    expect(proposal.entries).toHaveLength(1);
+  });
 });

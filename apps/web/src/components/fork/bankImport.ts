@@ -161,7 +161,12 @@ export function proposeImport(input: {
   readonly bills: ReadonlyArray<PlannedBill>;
 }): ImportProposal {
   const { rows, unreadable } = readBankRows(input.text);
-  const seen = new Set(input.existing.map((e) => rowKey(e.date, e.description, e.amountCents)));
+  // Counted, not a set: two identical purchases on one day are two entries.
+  const recorded = new Map<string, number>();
+  for (const e of input.existing) {
+    const key = rowKey(e.date, e.description, e.amountCents);
+    recorded.set(key, (recorded.get(key) ?? 0) + 1);
+  }
   // Past categories by description teach the import what a merchant is.
   const learned = new Map<string, string>();
   for (const entry of input.existing) {
@@ -173,12 +178,12 @@ export function proposeImport(input: {
   const duplicates: BankRow[] = [];
   for (const row of rows) {
     const key = rowKey(row.date, row.description, row.amountCents);
-    if (seen.has(key)) {
+    const left = recorded.get(key) ?? 0;
+    if (left > 0) {
+      recorded.set(key, left - 1);
       duplicates.push(row);
       continue;
     }
-    // ponytail: two identical purchases on one day collapse into one; count repeats if that bites.
-    seen.add(key);
     if (row.amountCents > 0) {
       entries.push({ row, table: "income", category: null, billId: null });
       continue;
