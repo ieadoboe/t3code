@@ -318,6 +318,14 @@ export function ForkSidebarBody() {
               "group flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
               !hasThreads && "text-muted-foreground",
             )}
+            aria-label={
+              waitingCount > 0
+                ? gt("{project}, {count} waiting", {
+                    project: group.displayName,
+                    count: waitingCount,
+                  })
+                : group.displayName
+            }
             onClick={() => setOpenProjectKey(group.projectKey)}
           >
             <span className="min-w-0 flex-1 truncate">{group.displayName}</span>
