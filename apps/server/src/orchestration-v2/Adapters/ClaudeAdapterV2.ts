@@ -200,8 +200,6 @@ import {
   type CompiledClaudeModelSelection,
 } from "../../claudeModelOptions.ts";
 import * as ServerConfig from "../../config.ts";
-import { claudeAiConnectorPolicy } from "../../fork/claudeConnectors.ts";
-import { scratchFolderRoot } from "../../project/ManagedProjectFolders.ts";
 import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryClient.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
@@ -6297,8 +6295,6 @@ export interface ClaudeAdapterV2Options {
   readonly modelCatalog?: Effect.Effect<ClaudeModelCatalog>;
   readonly environment: NodeJS.ProcessEnv;
   readonly attachmentsDir: string;
-  /** Fork: the no-project folder; only threads there get claude.ai connectors. */
-  readonly scratchRoot?: string;
   readonly fileSystem: FileSystem.FileSystem;
   readonly path: Path.Path;
   readonly random: SecureRandom.SecureRandom["Service"];
@@ -14518,18 +14514,13 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             promptSuggestions:
               !isDelegatedAppThread(turnInput.appThread) && (yield* promptSuggestionsEnabled),
             ...(sdkSettings === undefined ? {} : { sdkSettings }),
-            environment: claudeAiConnectorPolicy(
-              claudeQueryEnvironment(
-                adapterOptions.environment,
-                turnInput.appThread,
-                turnInput.appThread.lineage.relationshipToParent === "subagent"
-                  ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
-                  : undefined,
-                shouldResume,
-              ),
-              turnInput.runtimePolicy.cwd,
-              adapterOptions.scratchRoot,
-              adapterOptions.path.sep,
+            environment: claudeQueryEnvironment(
+              adapterOptions.environment,
+              turnInput.appThread,
+              turnInput.appThread.lineage.relationshipToParent === "subagent"
+                ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
+                : undefined,
+              shouldResume,
             ),
             tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
             ...(mcpOverrides.allowedTools === undefined
@@ -16459,7 +16450,6 @@ export const createClaudeAdapterV2 = Effect.fn("ClaudeAdapterV2Driver.create")(
       settings: { ...config, enabled, binaryPath },
       environment: claudeEnvironment,
       attachmentsDir: serverConfig.attachmentsDir,
-      scratchRoot: scratchFolderRoot(serverConfig.baseDir, path),
       fileSystem,
       path,
       random,
