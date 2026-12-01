@@ -11,7 +11,11 @@ import { msg, T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { cn, randomUUID } from "~/lib/utils";
+import { useAtomValue } from "@effect/atom-react";
+import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Badge } from "~/components/ui/badge";
+import { LimitWindows } from "~/components/usage/UsageLimits";
+import { environmentPresentations } from "~/state/presentation";
 import { Button } from "~/components/ui/button";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import {
@@ -632,6 +636,35 @@ const ATTENTION_LABEL = {
   review: msg("Ready to review"),
 } satisfies Record<AttentionKind, unknown>;
 
+function ClaudeUsage() {
+  const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
+  const [now] = useState(() => Date.now());
+  const provider = [...presentations.values()]
+    .flatMap((presentation) => presentation.serverConfig?.providers ?? [])
+    .find(
+      (candidate) =>
+        candidate.enabled &&
+        candidate.driver === "claudeAgent" &&
+        candidate.usageLimits !== undefined &&
+        limitsNotice(candidate.usageLimits) === null,
+    );
+  if (provider?.usageLimits === undefined) {
+    return (
+      <p className="text-muted-foreground text-xs">
+        <T>Claude usage isn't available from this server yet.</T>
+      </p>
+    );
+  }
+  return (
+    <LimitWindows
+      compact
+      driver={provider.driver}
+      windows={provider.usageLimits.windows}
+      now={now}
+    />
+  );
+}
+
 export function FactoryTab() {
   const gt = useGT();
   const m = useMessages();
@@ -658,6 +691,7 @@ export function FactoryTab() {
           <T>Open usage</T>
         </Button>
       </div>
+      <ClaudeUsage />
       {projects.length === 0 ? (
         <p className="py-12 text-center text-muted-foreground text-sm">
           <T>No agents are working and nothing is waiting on you.</T>
