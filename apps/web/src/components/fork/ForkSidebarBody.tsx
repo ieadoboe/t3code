@@ -14,10 +14,15 @@ import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
 import { cn } from "~/lib/utils";
-import { useVisibleThreadShells } from "~/state/entities";
+import { useProjects, useVisibleThreadShells } from "~/state/entities";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
-import { classifyFactoryThread, type AttentionKind, type FactoryThread } from "./factoryData";
+import {
+  classifyFactoryThread,
+  findMasterChat,
+  type AttentionKind,
+  type FactoryThread,
+} from "./factoryData";
 
 const CLASSIC_SIDEBAR_KEY = "t3code:fork:classic-sidebar";
 
@@ -118,6 +123,7 @@ export function ForkSidebarBody() {
   const handleNewThread = useNewThreadHandler();
   const { scratchEnvironmentId, startScratchThread } = useScratchProject();
   const threads = useVisibleThreadShells();
+  const projects = useProjects();
   const groups = useSidebarProjectGroups().filter((group) => !group.archived);
   const [openProjectKey, setOpenProjectKey] = useState<string | null>(null);
   const [settledOpen, setSettledOpen] = useState(false);
@@ -139,7 +145,12 @@ export function ForkSidebarBody() {
       to: "/$environmentId/$threadId",
       params: { environmentId: thread.environmentId, threadId: thread.id },
     });
-  const master = live.find((thread) => thread.title.trim().toLowerCase() === "master chat");
+  const scratchKeys = new Set(
+    projects
+      .filter((project) => project.isScratch)
+      .map((project) => `${project.environmentId}:${project.id}`),
+  );
+  const master = findMasterChat(threads, scratchKeys);
   const openProject = groups.find((group) => group.projectKey === openProjectKey) ?? null;
 
   if (openProject !== null) {

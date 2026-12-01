@@ -13,8 +13,9 @@ import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { isElectron } from "~/env";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useScratchProject } from "~/hooks/useScratchProject";
-import { useVisibleThreadShells } from "~/state/entities";
+import { useProjects, useVisibleThreadShells } from "~/state/entities";
 
+import { findMasterChat } from "./factoryData";
 import { sampleLayersData, type LayersData } from "./layersData";
 import { MasterChatUnavailable } from "./ForkSidebarBody";
 import { FactoryTab, LifeTab, MoneyTab } from "./LayersTabs";
@@ -132,11 +133,15 @@ function InboxSheet(props: {
 function MasterChatColumn() {
   const navigate = useNavigate();
   const threads = useVisibleThreadShells();
+  const projects = useProjects();
   const { scratchEnvironmentId, startScratchThread } = useScratchProject();
   const scratchTarget = scratchEnvironmentId(null);
-  const master = threads.find(
-    (thread) => thread.archivedAt === null && thread.title.trim().toLowerCase() === "master chat",
+  const scratchKeys = new Set(
+    projects
+      .filter((project) => project.isScratch)
+      .map((project) => `${project.environmentId}:${project.id}`),
   );
+  const master = findMasterChat(threads, scratchKeys);
   return (
     <aside className="hidden w-80 shrink-0 flex-col gap-3 border-border border-s p-4 lg:flex">
       <div className="flex items-center gap-2 font-medium text-sm">
