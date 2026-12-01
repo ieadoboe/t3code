@@ -11,18 +11,13 @@ import { readIssueListPreferences } from "~/components/issue/issueListPreference
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
-import { useScratchProject } from "~/hooks/useScratchProject";
 import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
 import { cn } from "~/lib/utils";
-import { useProjects, useVisibleThreadShells } from "~/state/entities";
+import { useVisibleThreadShells } from "~/state/entities";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
-import {
-  classifyFactoryThread,
-  findMasterChat,
-  type AttentionKind,
-  type FactoryThread,
-} from "./factoryData";
+import { classifyFactoryThread, type AttentionKind, type FactoryThread } from "./factoryData";
+import { useMasterChat } from "./useMasterChat";
 
 const CLASSIC_SIDEBAR_KEY = "t3code:fork:classic-sidebar";
 
@@ -121,9 +116,8 @@ export function ForkSidebarBody() {
   const gt = useGT();
   const navigate = useNavigate();
   const handleNewThread = useNewThreadHandler();
-  const { scratchEnvironmentId, startScratchThread } = useScratchProject();
+  const masterChat = useMasterChat();
   const threads = useVisibleThreadShells();
-  const projects = useProjects();
   const groups = useSidebarProjectGroups().filter((group) => !group.archived);
   const [openProjectKey, setOpenProjectKey] = useState<string | null>(null);
   const [settledOpen, setSettledOpen] = useState(false);
@@ -145,12 +139,7 @@ export function ForkSidebarBody() {
       to: "/$environmentId/$threadId",
       params: { environmentId: thread.environmentId, threadId: thread.id },
     });
-  const scratchKeys = new Set(
-    projects
-      .filter((project) => project.isScratch)
-      .map((project) => `${project.environmentId}:${project.id}`),
-  );
-  const master = findMasterChat(threads, scratchKeys);
+  const master = masterChat.master;
   const openProject = groups.find((group) => group.projectKey === openProjectKey) ?? null;
 
   if (openProject !== null) {
@@ -288,7 +277,6 @@ export function ForkSidebarBody() {
 
   const waiting = classified.filter((entry) => entry.attention !== null);
   const working = classified.filter((entry) => entry.working);
-  const scratchTarget = scratchEnvironmentId(null);
   const nameOf = (thread: EnvironmentThreadShell) => groupOf(thread)?.displayName ?? "";
   return (
     <nav className="flex flex-col px-1" aria-label={gt("Threads")}>
@@ -299,9 +287,7 @@ export function ForkSidebarBody() {
           master !== undefined && threadKey(master) === activeKey && "bg-accent",
         )}
         onClick={() => {
-          if (master) openThread(master);
-          else if (scratchTarget !== null) void startScratchThread(scratchTarget);
-          else setMasterHelpOpen((open) => !open);
+          if (masterChat.open() === "unavailable") setMasterHelpOpen((open) => !open);
         }}
       >
         <MessagesSquareIcon className="size-4 text-muted-foreground" />
@@ -314,7 +300,7 @@ export function ForkSidebarBody() {
           </span>
         ) : null}
       </button>
-      {masterHelpOpen && master === undefined && scratchTarget === null ? (
+      {masterHelpOpen && master === undefined && !masterChat.canStart ? (
         <p role="status" className="px-2 pb-1 text-muted-foreground text-xs">
           <MasterChatUnavailable />
         </p>

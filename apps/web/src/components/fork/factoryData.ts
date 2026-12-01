@@ -53,17 +53,3 @@ export function groupFactoryProjects(
     .map(([name, list]) => ({ key: name, name, threads: list }))
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
-
-/** The master chat: a thread titled "Master chat", else the newest thread without a project. */
-export function findMasterChat(
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-  scratchProjectKeys: ReadonlySet<string>,
-): EnvironmentThreadShell | undefined {
-  const live = threads.filter((thread) => thread.archivedAt === null && thread.deletedAt === null);
-  return (
-    live.find((thread) => thread.title.trim().toLowerCase() === "master chat") ??
-    live
-      .filter((thread) => scratchProjectKeys.has(`${thread.environmentId}:${thread.projectId}`))
-      .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
-  );
-}

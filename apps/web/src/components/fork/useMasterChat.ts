@@ -1,0 +1,66 @@
+import { useLocation, useNavigate } from "@tanstack/react-router";
+import { Schema } from "effect";
+import { useEffect } from "react";
+
+import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { useScratchProject } from "~/hooks/useScratchProject";
+import { useProjects, useVisibleThreadShells } from "~/state/entities";
+
+const MASTER_CHAT_KEY = "t3code:fork:master-chat";
+const MASTER_CHAT_PENDING_KEY = "t3code:fork:master-chat-pending";
+
+/**
+ * The master chat is one thread without a project, remembered by key. Other threads without a
+ * project stay ordinary threads. A missing or deleted master chat is started again on open.
+ */
+export function useMasterChat() {
+  const navigate = useNavigate();
+  const threads = useVisibleThreadShells();
+  const projects = useProjects();
+  const { scratchEnvironmentId, startScratchThread } = useScratchProject();
+  const [storedKey, setStoredKey] = useLocalStorage(MASTER_CHAT_KEY, "", Schema.String);
+  const [pending, setPending] = useLocalStorage(MASTER_CHAT_PENDING_KEY, false, Schema.Boolean);
+  const routeKey = useLocation({
+    select: (location) => location.pathname.split("/").slice(1, 3).join(":"),
+  });
+  const master = threads.find(
+    (thread) =>
+      `${thread.environmentId}:${thread.id}` === storedKey &&
+      thread.archivedAt === null &&
+      thread.deletedAt === null,
+  );
+  const scratchKeys = new Set(
+    projects
+      .filter((project) => project.isScratch)
+      .map((project) => `${project.environmentId}:${project.id}`),
+  );
+  const routeScratchThread = pending
+    ? threads.find(
+        (thread) =>
+          `${thread.environmentId}:${thread.id}` === routeKey &&
+          scratchKeys.has(`${thread.environmentId}:${thread.projectId}`),
+      )
+    : undefined;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the draft becomes a server thread on first send; remember that thread in local storage once it exists
+  useEffect(() => {
+    if (routeScratchThread === undefined) return;
+    setStoredKey(`${routeScratchThread.environmentId}:${routeScratchThread.id}`);
+    setPending(false);
+  }, [routeScratchThread, setStoredKey, setPending]);
+
+  const scratchTarget = scratchEnvironmentId(null);
+  const open = (): "opened" | "started" | "unavailable" => {
+    if (master) {
+      void navigate({
+        to: "/$environmentId/$threadId",
+        params: { environmentId: master.environmentId, threadId: master.id },
+      });
+      return "opened";
+    }
+    if (scratchTarget === null) return "unavailable";
+    setPending(true);
+    void startScratchThread(scratchTarget);
+    return "started";
+  };
+  return { master, open, canStart: scratchTarget !== null };
+}

@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router";
 import { InboxIcon, MessagesSquareIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
@@ -12,10 +11,8 @@ import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { isElectron } from "~/env";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
-import { useScratchProject } from "~/hooks/useScratchProject";
-import { useProjects, useVisibleThreadShells } from "~/state/entities";
 
-import { findMasterChat } from "./factoryData";
+import { useMasterChat } from "./useMasterChat";
 import { sampleLayersData, type LayersData } from "./layersData";
 import { MasterChatUnavailable } from "./ForkSidebarBody";
 import { FactoryTab, LifeTab, MoneyTab } from "./LayersTabs";
@@ -131,54 +128,20 @@ function InboxSheet(props: {
 }
 
 function MasterChatColumn() {
-  const navigate = useNavigate();
-  const threads = useVisibleThreadShells();
-  const projects = useProjects();
-  const { scratchEnvironmentId, startScratchThread } = useScratchProject();
-  const scratchTarget = scratchEnvironmentId(null);
-  const scratchKeys = new Set(
-    projects
-      .filter((project) => project.isScratch)
-      .map((project) => `${project.environmentId}:${project.id}`),
-  );
-  const master = findMasterChat(threads, scratchKeys);
+  const { master, open, canStart } = useMasterChat();
   return (
     <aside className="hidden w-72 shrink-0 flex-col gap-3 border-border border-s p-4 xl:flex">
       <div className="flex items-center gap-2 font-medium text-sm">
         <MessagesSquareIcon className="size-4" />
         <T>Master chat</T>
       </div>
-      {master ? (
-        <Button
-          variant="outline"
-          onClick={() =>
-            void navigate({
-              to: "/$environmentId/$threadId",
-              params: { environmentId: master.environmentId, threadId: master.id },
-            })
-          }
-        >
-          <T>Open master chat</T>
-        </Button>
-      ) : (
-        <>
-          <Button
-            variant="outline"
-            disabled={scratchTarget === null}
-            onClick={() => {
-              if (scratchTarget !== null) void startScratchThread(scratchTarget);
-            }}
-          >
-            <T>Start master chat</T>
-          </Button>
-          <p className="text-muted-foreground text-xs">
-            {scratchTarget === null ? (
-              <MasterChatUnavailable />
-            ) : (
-              <T>Starts a thread without a project. Name it “Master chat” to keep it here.</T>
-            )}
-          </p>
-        </>
+      <Button variant="outline" disabled={!master && !canStart} onClick={() => void open()}>
+        {master ? <T>Open master chat</T> : <T>Start master chat</T>}
+      </Button>
+      {master || canStart ? null : (
+        <p className="text-muted-foreground text-xs">
+          <MasterChatUnavailable />
+        </p>
       )}
     </aside>
   );

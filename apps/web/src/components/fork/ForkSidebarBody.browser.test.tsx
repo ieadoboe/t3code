@@ -131,18 +131,18 @@ describe("ForkSidebarBody", () => {
 });
 
 describe("Master chat row", () => {
-  it("opens the existing master chat", async () => {
+  it("opens the remembered master chat", async () => {
     seed();
-    vi.mocked(useVisibleThreadShells).mockReturnValue([
-      thread(7, "alpha", { title: "Master chat" }),
-    ]);
+    vi.mocked(useVisibleThreadShells).mockReturnValue([thread(7, "alpha"), thread(8, "alpha")]);
+    localStorage.setItem("t3code:fork:master-chat", JSON.stringify("local:thread-7"));
     await using screen = await render(<ForkSidebarBody />);
     await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
     await vi.waitFor(() => expect(screen.router!.state.location.pathname).toBe("/local/thread-7"));
   });
 
-  it("starts a thread without a project when none exists", async () => {
+  it("starts a thread without a project when none is remembered", async () => {
     seed();
+    localStorage.removeItem("t3code:fork:master-chat");
     const start = vi.fn();
     scratch.target = "local";
     scratch.start = start;
@@ -154,6 +154,7 @@ describe("Master chat row", () => {
 
   it("explains when this server can't start one", async () => {
     seed();
+    localStorage.removeItem("t3code:fork:master-chat");
     scratch.target = null;
     await using screen = await render(<ForkSidebarBody />);
     await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
