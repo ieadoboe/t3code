@@ -6,7 +6,7 @@ import {
   readGoogleGateConfig,
   signSession,
   verifySession,
-} from "./googleGate";
+} from "./googleGate.ts";
 
 const env = {
   T3CODE_GOOGLE_GATE: "1",
