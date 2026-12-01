@@ -101,9 +101,9 @@ describe("ForkSidebarBody", () => {
     await expect.element(screen.getByRole("button", { name: "Beta, 1 waiting" })).toBeVisible();
     vi.mocked(useVisibleThreadShells).mockReturnValue([thread(9, "beta")]);
     await screen.rerender(<ForkSidebarBody />);
-    await expect
-      .element(screen.getByRole("button", { name: "Beta", exact: true }))
-      .not.toHaveTextContent(/\d/);
+    const beta = screen.getByRole("button", { name: "Beta", exact: true });
+    await expect.element(beta).toBeVisible();
+    expect(beta.element().textContent).toBe("Beta");
   });
 
   it("opens a project into its sections and goes back", async () => {
