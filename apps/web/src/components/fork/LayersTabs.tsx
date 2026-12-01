@@ -160,7 +160,7 @@ function ProjectPicker(props: {
   );
 }
 
-const TASK_GRID = "grid grid-cols-[1fr_11rem_8rem] items-center gap-3";
+const TASK_GRID = "grid grid-cols-[minmax(10rem,1fr)_minmax(7rem,11rem)_8rem] items-center gap-3";
 
 function TaskRow(props: {
   task: LifeTask;
@@ -212,7 +212,9 @@ export function LifeTab(props: { data: LayersData; today: string }) {
   const [tasks, setTasks] = useState(props.data.tasks);
   const [draft, setDraft] = useState("");
   const [carriedOpen, setCarriedOpen] = useState(false);
-  const projects = useSidebarProjectGroups().filter((group) => !group.archived);
+  const projects = useSidebarProjectGroups().filter(
+    (group) => !group.archived && !group.memberProjects.some((member) => member.isScratch),
+  );
   const [query, setQuery] = useState("");
   const [projectFilter, setProjectFilter] = useState("all");
   const visibleTasks = tasks.filter(
@@ -248,7 +250,7 @@ export function LifeTab(props: { data: LayersData; today: string }) {
       <div className="flex items-center gap-2">
         <MonthSwitcher month={month} currentMonth={currentMonth} onChange={setMonth} />
         <div className="flex-1" />
-        <label className="flex h-8 w-56 items-center gap-2 rounded-lg border border-border px-2 text-sm">
+        <label className="flex h-8 w-44 min-w-0 shrink items-center gap-2 rounded-lg border border-border px-2 text-sm">
           <SearchIcon className="size-3.5 text-muted-foreground" />
           <input
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"

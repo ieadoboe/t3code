@@ -143,7 +143,7 @@ function MasterChatColumn() {
   );
   const master = findMasterChat(threads, scratchKeys);
   return (
-    <aside className="hidden w-80 shrink-0 flex-col gap-3 border-border border-s p-4 lg:flex">
+    <aside className="hidden w-72 shrink-0 flex-col gap-3 border-border border-s p-4 xl:flex">
       <div className="flex items-center gap-2 font-medium text-sm">
         <MessagesSquareIcon className="size-4" />
         <T>Master chat</T>
