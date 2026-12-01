@@ -1,4 +1,5 @@
 import { Alert, AlertDescription } from "../ui/alert";
+import { GoogleSignInOption } from "../fork/GoogleSignInOption";
 import type { AuthSessionState } from "@t3tools/contracts";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
@@ -94,6 +95,7 @@ export function PairingRouteSurface({
         title={gt("Pair with this environment")}
         description={describeAuthGate(auth.bootstrapMethods, messages)}
       />
+      <GoogleSignInOption />
 
       <form className="mt-6 space-y-4" onSubmit={(event) => void handleSubmit(event)}>
         <div className="space-y-2">
