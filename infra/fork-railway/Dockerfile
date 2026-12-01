@@ -12,11 +12,16 @@ RUN pnpm --filter t3 deploy --prod --legacy --config.allow-unused-patches=true /
 
 FROM node:26.13.1-bookworm-slim
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+# tini reaps the agents' child processes; git is for agents' repositories.
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates tini \
+  && rm -rf /var/lib/apt/lists/*
 # Claude Code CLI for the master chat; it signs in with CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`.
 # 2.1.321 or later is needed for Claude Fable 5.2.
 RUN npm install -g @anthropic-ai/claude-code@2.1.333
+# The server and every agent run as this unprivileged user, never as root.
+RUN groupadd --gid 10001 t3 && useradd --uid 10001 --gid t3 --create-home --home-dir /home/t3 t3
 COPY --from=build /out /app
-# T3's data (statev2.sqlite and settings) lives on the Railway volume mounted at /data.
-ENV NODE_ENV=production
-CMD ["sh", "-c", "node dist/bin.mjs serve --host 0.0.0.0 --port ${PORT:-8080} --base-dir /data"]
+COPY infra/fork-railway/entrypoint.sh /usr/local/bin/t3-entrypoint
+# T3's data and Claude Code's settings live on the Railway volume mounted at /data, so they persist.
+ENV NODE_ENV=production CLAUDE_CONFIG_DIR=/data/claude
+ENTRYPOINT ["tini", "--", "/usr/local/bin/t3-entrypoint"]
