@@ -102,7 +102,7 @@ function TaskRow(props: {
       <label className="flex min-w-0 items-center gap-3">
         <input
           type="checkbox"
-          className="size-4 shrink-0 accent-primary"
+          className="size-4 shrink-0 appearance-none rounded-full border border-muted-foreground/60 checked:border-primary checked:bg-primary"
           checked={task.doneAt !== null}
           aria-label={gt("Done")}
           onChange={(event) =>
@@ -220,7 +220,7 @@ export function LifeTab(props: { data: LayersData; today: string }) {
               action={
                 <Button
                   size="compact"
-                  variant="ghost"
+                  variant="ghost-muted"
                   onClick={() =>
                     setTasks((all) =>
                       all.map((task) =>
