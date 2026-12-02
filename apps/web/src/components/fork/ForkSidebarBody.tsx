@@ -103,7 +103,12 @@ function ThreadRow(props: {
 
 /** Shown when the server couldn't create the Master chat. */
 export function MasterChatUnavailable() {
-  return <T>Couldn't start the Master chat. Check the server is running, then try again.</T>;
+  return (
+    <T>
+      Couldn't start the Master chat. Check the server is running and its data folder is outside any
+      git repository.
+    </T>
+  );
 }
 
 function projectRefKey(ref: { environmentId: string; projectId: string }) {

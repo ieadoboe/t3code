@@ -10,12 +10,15 @@ import {
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
+import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import {
@@ -24,6 +27,26 @@ import {
   MASTER_CHAT_THREAD_ID,
   MASTER_CHAT_TITLE,
 } from "./masterChat.ts";
+
+/** Fails when the server's data folder sits inside a git repository (the same guard scratch uses). */
+export const requireOutsideGit = (scratchRoot: Effect.Effect<Option.Option<string>>) =>
+  scratchRoot.pipe(
+    Effect.flatMap(
+      Option.match({
+        onNone: () => Effect.fail(new MasterChatFolderInGitError()),
+        onSome: () => Effect.void,
+      }),
+    ),
+  );
+
+export class MasterChatFolderInGitError extends Schema.TaggedError<MasterChatFolderInGitError>()(
+  "MasterChatFolderInGitError",
+  {},
+) {
+  override get message(): string {
+    return "The Master chat needs a data folder outside any git repository. Point T3CODE_HOME at a folder outside it.";
+  }
+}
 
 const MASTER_CHAT_PATH = "/api/fork/master-chat";
 
@@ -44,6 +67,8 @@ const ensureMasterChat = Effect.gen(function* () {
   const projects = yield* ProjectService.ProjectService;
   const threadLaunch = yield* ThreadLaunch.ThreadLaunchService;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
+  yield* requireOutsideGit(managedFolders.scratchRoot);
   const workspaceRoot = path.resolve(config.baseDir, MASTER_CHAT_FOLDER);
   yield* fileSystem.makeDirectory(workspaceRoot, { recursive: true });
   const projectId = ProjectId.make(MASTER_CHAT_PROJECT_ID);
