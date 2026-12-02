@@ -1,4 +1,5 @@
 import { msg, T, useGT, useMessages } from "gt-react";
+import { isPanelAllowed, type PanelKind } from "./fork/threadPanels";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import { m, type MessageResolver } from "../i18n/messages";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
@@ -184,6 +185,8 @@ export interface RightPanelTabsProps {
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
   sideChatAvailable?: boolean;
+  /** Fork: the kinds of panel this thread offers; absent means all. */
+  panelKinds?: ReadonlySet<PanelKind> | undefined;
   /** Overrides the default reason while side chats are available but cannot start. */
   sideChatDisabledReason?: string | null;
   pullRequestStatusSeeds?: Readonly<Record<string, PullRequestTabStatusSeed>>;
@@ -367,15 +370,17 @@ function RightPanelEmptyState(props: {
   deviceAvailable: boolean;
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
+  panelKinds?: ReadonlySet<PanelKind> | undefined;
 }) {
   const gt = useGT();
   const messages = useMessages();
   const [highlight, setHighlight] = useState(-1);
 
-  const actions = [
+  const allActions = [
     {
       label: msg("Browser"),
       icon: Globe2,
+      key: "browser",
       shortcut: "B",
       available: props.browserAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.browser),
@@ -384,6 +389,7 @@ function RightPanelEmptyState(props: {
     {
       label: msg("Terminal"),
       icon: TerminalSquare,
+      key: "terminal",
       shortcut: "T",
       available: props.terminalAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.terminal),
@@ -392,6 +398,7 @@ function RightPanelEmptyState(props: {
     {
       label: msg("Files"),
       icon: Files,
+      key: "files",
       shortcut: "F",
       available: props.filesAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.files),
@@ -400,6 +407,7 @@ function RightPanelEmptyState(props: {
     {
       label: msg("Diff"),
       icon: FileDiff,
+      key: "diff",
       shortcut: "D",
       available: props.diffAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.diff),
@@ -408,6 +416,7 @@ function RightPanelEmptyState(props: {
     {
       label: msg("Pull request"),
       icon: PullRequestGlyph.pullRequest,
+      key: "pullRequest",
       shortcut: "P",
       available: props.pullRequestAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.pullRequest),
@@ -416,6 +425,7 @@ function RightPanelEmptyState(props: {
     {
       label: msg("Linked items"),
       icon: PullRequestGlyph.link,
+      key: "linkedItems",
       shortcut: "L",
       available: props.pullRequestsAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.pullRequests),
@@ -425,6 +435,7 @@ function RightPanelEmptyState(props: {
       label: msg("Device"),
       description: msg("Watch an iOS Simulator or Android Emulator."),
       icon: Smartphone,
+      key: "device",
       shortcut: "M",
       available: props.deviceAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
@@ -436,6 +447,7 @@ function RightPanelEmptyState(props: {
             label: msg("Side chat"),
             description: msg("Ask a side question while this thread keeps working."),
             icon: MessagesSquare,
+            key: "sideChat" as const,
             shortcut: "S",
             available: props.sideChatAvailable && !props.sideChatDisabledReason,
             disabledReason:
@@ -445,6 +457,7 @@ function RightPanelEmptyState(props: {
         ]
       : []),
   ] as const;
+  const actions = allActions.filter((action) => isPanelAllowed(props.panelKinds, action.key));
 
   type SurfaceAction = (typeof actions)[number];
 
@@ -1267,10 +1280,11 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     });
   };
 
-  const addSurfaceActions = [
+  const allAddSurfaceActions = [
     {
       label: msg("Browser"),
       icon: Globe2,
+      key: "browser",
       shortcut: "B",
       available: props.browserAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.browser),
@@ -1279,6 +1293,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     {
       label: msg("Terminal"),
       icon: TerminalSquare,
+      key: "terminal",
       shortcut: "T",
       available: props.terminalAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.terminal),
@@ -1287,6 +1302,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     {
       label: msg("Files"),
       icon: Files,
+      key: "files",
       shortcut: "F",
       available: props.filesAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.files),
@@ -1295,6 +1311,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     {
       label: msg("Diff"),
       icon: FileDiff,
+      key: "diff",
       shortcut: "D",
       available: props.diffAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.diff),
@@ -1303,6 +1320,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     {
       label: msg("Pull request"),
       icon: PullRequestGlyph.pullRequest,
+      key: "pullRequest",
       shortcut: "P",
       available: props.pullRequestAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequest),
@@ -1311,6 +1329,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     {
       label: msg("Linked items"),
       icon: PullRequestGlyph.link,
+      key: "linkedItems",
       shortcut: "L",
       available: props.pullRequestsAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequests),
@@ -1319,6 +1338,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     {
       label: msg("Device"),
       icon: Smartphone,
+      key: "device",
       shortcut: "M",
       available: props.deviceAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
@@ -1329,6 +1349,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           {
             label: msg("Side chat"),
             icon: MessagesSquare,
+            key: "sideChat" as const,
             shortcut: "S",
             available: props.sideChatAvailable === true && !props.sideChatDisabledReason,
             disabledReason:
@@ -1338,6 +1359,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         ]
       : []),
   ] as const;
+  const addSurfaceActions = allAddSurfaceActions.filter((action) =>
+    isPanelAllowed(props.panelKinds, action.key),
+  );
   const canAddSurface = addSurfaceActions.some((action) => action.available);
 
   if ((props.open === false || !canAddSurface) && addSurfaceMenuOpen) setAddSurfaceMenuOpen(false);
@@ -1839,6 +1863,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             deviceAvailable={props.deviceAvailable}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
+            panelKinds={props.panelKinds}
           />
         ) : (
           props.children

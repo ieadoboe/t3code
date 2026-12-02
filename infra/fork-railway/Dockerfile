@@ -23,5 +23,6 @@ RUN groupadd --gid 10001 t3 && useradd --uid 10001 --gid t3 --create-home --home
 COPY --from=build /out /app
 COPY infra/fork-railway/entrypoint.sh /usr/local/bin/t3-entrypoint
 # T3's data and Claude Code's settings live on the Railway volume mounted at /data, so they persist.
-ENV NODE_ENV=production CLAUDE_CONFIG_DIR=/data/claude
+# Marks this server as hosted: the Master chat gets no terminal here.
+ENV NODE_ENV=production CLAUDE_CONFIG_DIR=/data/claude T3CODE_HOSTED=1
 ENTRYPOINT ["tini", "--", "/usr/local/bin/t3-entrypoint"]
