@@ -9,6 +9,10 @@ export const MASTER_CHAT_THREAD_ID = "master-chat";
 export const MASTER_CHAT_TITLE = "Master chat";
 export const MASTER_CHAT_FOLDER = "master-chat";
 
+/** The Master chat project holds exactly one thread; any other thread created in it is refused. */
+export const isSecondMasterChatThread = (projectId: string, threadId: string) =>
+  projectId === MASTER_CHAT_PROJECT_ID && threadId !== MASTER_CHAT_THREAD_ID;
+
 export type MasterChatAutonomy = "ask_first" | "act_ask_irreversible" | "full";
 
 /** Applies to every agent thread on this server, in every project. */

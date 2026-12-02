@@ -6,6 +6,7 @@ import type {
   OrchestrationV2ThreadHistoryPage,
   ProjectId,
 } from "@t3tools/contracts";
+import { isSecondMasterChatThread } from "../fork/masterChat.ts";
 import {
   latestExecutedRun,
   latestRootProviderFailure,
@@ -4247,6 +4248,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // Tombstones reserve their ids too; recreating one would overwrite its history.
     const existing = yield* findThread(command.threadId);
     if (existing !== null) {
+      return yield* new OrchestratorThreadAlreadyExistsError({
+        commandId: command.commandId,
+        threadId: command.threadId,
+      });
+    }
+
+    // Fork: the Master chat project has one thread, owned by the server.
+    if (isSecondMasterChatThread(command.projectId, command.threadId)) {
       return yield* new OrchestratorThreadAlreadyExistsError({
         commandId: command.commandId,
         threadId: command.threadId,

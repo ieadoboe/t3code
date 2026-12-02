@@ -5,6 +5,9 @@ import {
   composeMasterChatPrompt,
   DEFAULT_MASTER_CHAT_INSTRUCTIONS,
   formatSnapshot,
+  isSecondMasterChatThread,
+  MASTER_CHAT_PROJECT_ID,
+  MASTER_CHAT_THREAD_ID,
 } from "./masterChat.ts";
 
 const projects = [
@@ -104,5 +107,13 @@ describe("composeMasterChatPrompt", () => {
     });
     expect(text.startsWith("Be terse.")).toBe(true);
     expect(text).not.toContain(DEFAULT_MASTER_CHAT_INSTRUCTIONS);
+  });
+});
+
+describe("isSecondMasterChatThread", () => {
+  it("allows only the Master chat's own thread in its project", () => {
+    expect(isSecondMasterChatThread(MASTER_CHAT_PROJECT_ID, MASTER_CHAT_THREAD_ID)).toBe(false);
+    expect(isSecondMasterChatThread(MASTER_CHAT_PROJECT_ID, "another")).toBe(true);
+    expect(isSecondMasterChatThread("alpha", "another")).toBe(false);
   });
 });

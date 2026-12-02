@@ -1,5 +1,6 @@
 import {
   AuthOrchestrationOperateScope,
+  FORK_MASTER_CHAT_PROJECT_ID,
   type EnvironmentId,
   type ScopedThreadRef,
   type ThreadId,
@@ -263,7 +264,7 @@ export const ChatHeader = memo(function ChatHeader({
         ariaLabel={gt("Thread breadcrumb")}
         className="flex-1 overflow-clip [overflow-clip-margin:2px]"
       >
-        {activeProject ? (
+        {activeProject && activeProject.id !== FORK_MASTER_CHAT_PROJECT_ID ? (
           <>
             <WorkspaceBreadcrumbItem className="shrink">
               <SharedTooltipTrigger

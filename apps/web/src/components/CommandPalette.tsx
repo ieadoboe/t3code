@@ -55,6 +55,7 @@ import {
   type EnvironmentId,
   type FilesystemBrowseResult,
   SourceControlProviderKind,
+  FORK_MASTER_CHAT_PROJECT_ID,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   resolveEnvironmentMachineKind,
   type ScopedProjectRef,
@@ -1438,7 +1439,7 @@ function OpenCommandPaletteDialog(props: {
       currentProject?.title ??
       null;
 
-    if (activeProjectTitle) {
+    if (activeProjectTitle && currentProject?.id !== FORK_MASTER_CHAT_PROJECT_ID) {
       actionItems.push({
         kind: "action",
         value: "action:new-thread",
