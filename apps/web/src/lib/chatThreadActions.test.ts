@@ -1,6 +1,10 @@
-import { ProviderInstanceId, type ModelSelection } from "@t3tools/contracts";
+import { ProjectId, ProviderInstanceId, type ModelSelection } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import { resolveNewThreadModelSelectionOverride } from "./chatThreadActions";
+import {
+  draftModelSelectionApplies,
+  resolveNewThreadModelSelectionOverride,
+  threadHasStarted,
+} from "./chatThreadActions";
 
 const PROJECT_DEFAULT_SELECTION: ModelSelection = {
   instanceId: ProviderInstanceId.make("codex"),
@@ -32,5 +36,22 @@ describe("chatThreadActions", () => {
         destinationDraftId: "draft-b",
       }),
     ).toEqual(PROJECT_DEFAULT_SELECTION);
+  });
+});
+
+describe("Master chat model", () => {
+  const emptyThread = (projectId: string) => ({
+    projectId: ProjectId.make(projectId),
+    latestRun: null,
+    itemCount: 0,
+    runtime: null,
+  });
+
+  it("counts as started before its first message, so a draft never seeds its model", () => {
+    expect(threadHasStarted(emptyThread("master-chat-project"))).toBe(true);
+    expect(threadHasStarted(emptyThread("alpha"))).toBe(false);
+    expect(
+      draftModelSelectionApplies(null, threadHasStarted(emptyThread("master-chat-project"))),
+    ).toBe(false);
   });
 });

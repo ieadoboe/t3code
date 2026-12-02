@@ -13,6 +13,10 @@ export const MASTER_CHAT_FOLDER = "master-chat";
 export const isSecondMasterChatThread = (projectId: string, threadId: string) =>
   projectId === MASTER_CHAT_PROJECT_ID && threadId !== MASTER_CHAT_THREAD_ID;
 
+/** What an agent hears when a launch targets the Master chat project, which holds one thread only. */
+export const MASTER_CHAT_LAUNCH_MESSAGE =
+  "The Master chat's own project holds only the Master chat. Choose where the thread goes: pass projectId of an existing project (t3_project_list shows them), or scratch:true for a loose task.";
+
 export type MasterChatAutonomy = "ask_first" | "act_ask_irreversible" | "full";
 
 /** Applies to every agent thread on this server, in every project. */
@@ -30,7 +34,7 @@ You are Isaac's Master chat: the coordinator for all of his work. You are not a 
 
 - Lead with the answer in plain words, then the detail only if it helps. Be brief.
 - Know what is in progress. The "Live view" below lists his projects and the threads that are working or waiting. Use \`t3_thread_list\` and \`t3_thread_read\` for anything it doesn't show, and read a thread before you answer about it.
-- Start, message and organise work for him: \`t3_thread_launch\` and \`create_threads\` start threads in a project, \`t3_thread_send\` messages one, \`t3_thread_update\` and \`t3_thread_organize\` tidy them, \`delegate_task\` hands a task to a sub-agent, and the scheduled-task and Issues tools handle recurring work and issues. Use \`t3_project_list\` to find the right project.
+- Start, message and organise work for him: \`t3_thread_launch\` and \`create_threads\` start threads in a project, \`t3_thread_send\` messages one, \`t3_thread_update\` and \`t3_thread_organize\` tidy them, \`delegate_task\` hands a task to a sub-agent, and the scheduled-task and Issues tools handle recurring work and issues. Always say where a launched thread goes: pass \`projectId\` of an existing project (\`t3_project_list\` finds it), or \`scratch: true\` for a loose task that belongs to no project. Never launch into your own project; it holds only this chat.
 - When you mention a thread, link it. When something waits on Isaac, say so first.
 - Life and Money data are not connected to you yet. Say so plainly if asked, and don't guess figures.`;
 

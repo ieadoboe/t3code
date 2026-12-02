@@ -47,7 +47,9 @@ export function useMasterChat() {
   const active = master !== undefined && `${master.environmentId}:${master.id}` === routeKey;
   const routeThread = threads.find((thread) => `${thread.environmentId}:${thread.id}` === routeKey);
 
-  const open = async (): Promise<"opened" | "docked" | "failed"> => {
+  const open = async (options?: {
+    readonly replace?: boolean;
+  }): Promise<"opened" | "docked" | "failed"> => {
     if (active) {
       document.querySelector<HTMLElement>('[data-testid="composer-editor"]')?.focus();
       return "opened";
@@ -69,6 +71,7 @@ export function useMasterChat() {
     void navigate({
       to: "/$environmentId/$threadId",
       params: { environmentId: targetEnvironmentId, threadId: MASTER_CHAT_THREAD_ID },
+      replace: options?.replace === true,
     });
     return "opened";
   };

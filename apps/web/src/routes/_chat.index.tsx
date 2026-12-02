@@ -6,6 +6,7 @@ import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isElectron } from "../env";
+import { useMasterChat } from "../components/fork/useMasterChat";
 import { NoProjectsHero } from "../components/NoProjectsHero";
 import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { Button } from "../components/ui/button";
@@ -34,7 +35,7 @@ function ChatIndexRouteView() {
   return <IndexDraftLanding />;
 }
 
-function IndexDraftLanding() {
+export function IndexDraftLanding() {
   const projects = useProjects();
   const threads = useVisibleThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
@@ -44,6 +45,20 @@ function IndexDraftLanding() {
   const isStillOnIndex = useEffectEvent(() => router.state.location.pathname === "/");
   const startedAttemptRef = useRef<number | null>(null);
   const [startState, setStartState] = useState({ failed: false, retryRequest: 0 });
+  // Fork: the app opens on the Master chat; a plain draft is only the fallback.
+  const masterChat = useMasterChat();
+  const openMasterChat = useEffectEvent(() => masterChat.open({ replace: true }));
+  const masterAttemptedRef = useRef(false);
+  const [masterUnavailable, setMasterUnavailable] = useState(false);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the server's Master chat once while still on the index
+  useEffect(() => {
+    if (masterAttemptedRef.current || !bootstrapped || !isStillOnIndex()) return;
+    masterAttemptedRef.current = true;
+    void openMasterChat().then((result) => {
+      if (result === "failed") setMasterUnavailable(true);
+    });
+  }, [bootstrapped]);
 
   const mostRecentProject =
     sortScopedProjectsForSidebar(
@@ -56,7 +71,12 @@ function IndexDraftLanding() {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
   useEffect(() => {
     // Starting a draft after the user has left would replace the page they picked.
-    if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
+    if (
+      !masterUnavailable ||
+      mostRecentProject === null ||
+      startedAttemptRef.current === attempt ||
+      !isStillOnIndex()
+    ) {
       return;
     }
     const projectRef = scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id);
@@ -73,8 +93,9 @@ function IndexDraftLanding() {
       .catch(() => {
         setStartState((state) => ({ ...state, failed: true }));
       });
-  }, [attempt, handleNewThread, mostRecentProject]);
+  }, [attempt, handleNewThread, masterUnavailable, mostRecentProject]);
 
+  if (!masterUnavailable) return null;
   if (mostRecentProject !== null) {
     return startState.failed ? (
       <DraftStartError

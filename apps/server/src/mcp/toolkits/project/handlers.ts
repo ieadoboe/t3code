@@ -11,6 +11,7 @@ import {
   type ServerProvider,
   T3_PROJECT_FILE_NAME,
 } from "@t3tools/contracts";
+import { MASTER_CHAT_LAUNCH_MESSAGE, MASTER_CHAT_PROJECT_ID } from "../../../fork/masterChat.ts";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -286,6 +287,12 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
                 ),
               )).projectId
             : yield* resolveProjectId(context, input.projectId);
+        // Fork: the Master chat's project holds one thread; tell the agent where to send this one.
+        if (projectId === MASTER_CHAT_PROJECT_ID)
+          return yield* new OrchestratorMcpFailure({
+            code: "target_required",
+            message: MASTER_CHAT_LAUNCH_MESSAGE,
+          });
         // A retry of an accepted launch replays it: it keeps the model it started
         // with and skips the checks only a new launch needs, which the project
         // may no longer pass, such as a base branch deleted since.

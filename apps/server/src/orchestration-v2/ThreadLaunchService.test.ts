@@ -4608,3 +4608,25 @@ it.effect("replays an accepted send after the project disables the instance", ()
     }
   }).pipe(Effect.provide(Layer.mergeAll(harness.layer, layerFiles)));
 });
+
+it.effect(
+  "answers a launch aimed at the Master chat's project with where to send it instead",
+  () => {
+    const harness = makeHarness();
+    return Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const rejected = yield* launches
+        .launch({
+          ...launchInput({
+            command: "command:launch:master-project",
+            thread: "thread:launch:master-project",
+            message: "Do a task",
+          }),
+          projectId: ProjectId.make("master-chat-project"),
+        })
+        .pipe(Effect.flip);
+      assert.equal(rejected._tag, "ThreadLaunchError");
+      assert.include(String(rejected.cause), "scratch:true");
+    }).pipe(Effect.provide(harness.layer));
+  },
+);

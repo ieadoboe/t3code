@@ -1,10 +1,11 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type {
-  EnvironmentId,
-  ModelSelection,
-  ProjectId,
-  ScopedProjectRef,
+import {
+  FORK_MASTER_CHAT_PROJECT_ID,
+  type EnvironmentId,
+  type ModelSelection,
+  type ProjectId,
+  type ScopedProjectRef,
 } from "@t3tools/contracts";
 import type { ComposerThreadDraftState, DraftThreadEnvMode } from "../composerDraftStore";
 
@@ -69,8 +70,13 @@ export function hasExplicitComposerModelSelection(
 }
 
 export function threadHasStarted(
-  thread: Pick<EnvironmentThreadShell, "latestRun" | "itemCount" | "runtime"> | null | undefined,
+  thread:
+    | Pick<EnvironmentThreadShell, "latestRun" | "itemCount" | "runtime" | "projectId">
+    | null
+    | undefined,
 ): boolean {
+  // Fork: the server picks the Master chat's model, so the composer never seeds it from a draft.
+  if (thread?.projectId === FORK_MASTER_CHAT_PROJECT_ID) return true;
   return Boolean(thread && (thread.latestRun !== null || thread.itemCount > 0 || thread.runtime));
 }
 

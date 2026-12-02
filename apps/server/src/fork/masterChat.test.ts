@@ -6,6 +6,7 @@ import {
   DEFAULT_MASTER_CHAT_INSTRUCTIONS,
   formatSnapshot,
   isSecondMasterChatThread,
+  MASTER_CHAT_LAUNCH_MESSAGE,
   MASTER_CHAT_PROJECT_ID,
   MASTER_CHAT_THREAD_ID,
 } from "./masterChat.ts";
@@ -115,5 +116,19 @@ describe("isSecondMasterChatThread", () => {
     expect(isSecondMasterChatThread(MASTER_CHAT_PROJECT_ID, MASTER_CHAT_THREAD_ID)).toBe(false);
     expect(isSecondMasterChatThread(MASTER_CHAT_PROJECT_ID, "another")).toBe(true);
     expect(isSecondMasterChatThread("alpha", "another")).toBe(false);
+  });
+});
+
+describe("launch contract", () => {
+  it("tells the agent where to send a thread instead of failing opaquely", () => {
+    expect(MASTER_CHAT_LAUNCH_MESSAGE).toContain("projectId");
+    expect(MASTER_CHAT_LAUNCH_MESSAGE).toContain("scratch:true");
+  });
+});
+
+describe("default instructions", () => {
+  it("state the launch contract", () => {
+    expect(DEFAULT_MASTER_CHAT_INSTRUCTIONS).toContain("scratch: true");
+    expect(DEFAULT_MASTER_CHAT_INSTRUCTIONS).toContain("projectId");
   });
 });

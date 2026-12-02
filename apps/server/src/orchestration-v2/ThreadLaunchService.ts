@@ -1,4 +1,9 @@
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
+import {
+  isSecondMasterChatThread,
+  MASTER_CHAT_LAUNCH_MESSAGE,
+  MASTER_CHAT_PROJECT_ID,
+} from "../fork/masterChat.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
@@ -1471,6 +1476,14 @@ const make = Effect.gen(function* () {
         type: "thread.create",
         projectId: input.projectId,
       }).pipe(Effect.mapError(mapError(input, "resolve-project")));
+      // Fork: a launch aimed at the Master chat's project needs a real destination instead.
+      if (
+        input.threadId !== undefined
+          ? isSecondMasterChatThread(input.projectId, input.threadId)
+          : input.projectId === MASTER_CHAT_PROJECT_ID
+      ) {
+        return yield* mapError(input, "resolve-project")(MASTER_CHAT_LAUNCH_MESSAGE);
+      }
       const project = yield* projects.getById(input.projectId).pipe(
         Effect.mapError(mapError(input, "resolve-project")),
         Effect.flatMap(

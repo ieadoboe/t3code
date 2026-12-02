@@ -80,6 +80,10 @@ The Master chat is the coordinator for all of Isaac's work. The server owns it: 
 - **Standing instructions.** The server appends them to the thread's system prompt every turn through the adapter's append-system-prompt path (`serverPrompt` on the open-session input, `ClaudeAdapterV2`). They are a server setting with a default text, editable in Settings under Labs, Coordinator.
 - **Autonomy.** A server setting: `ask_first`, `act_ask_irreversible` (default) or `full`. Under the default the Master chat asks before it pushes, deploys, deletes, records any money entry or sends anything outside.
 - **Live view.** Each turn the prompt carries a bounded snapshot: up to 12 projects, up to 20 threads waiting on Isaac and 20 working. Inbox items join it when the Inbox is real data.
+- **Home.** The app opens on the Master chat; "New thread" stays the explicit path for work threads. If the server can't provide it, the app falls back to a draft in the most recent project.
+- **Launch contract.** A thread the Master chat starts must name its destination: `projectId` of an existing project, or `scratch: true` for a loose task. A launch aimed at the Master chat's own project is refused with that instruction, in the MCP tool and in the launch service.
+- **Model.** The Master chat's composer always shows the thread's own model; a draft or last-used model never seeds it (`threadHasStarted`), because the first send would otherwise rewrite the thread's model.
+- **Quick chats.** A settled No project chat idle for 24 hours is archived by a server sweep (every 15 minutes, `fork/idleChatArchive.ts`). It stays searchable and can be reopened, which restarts its day. The sweep skips the Master chat, project threads, pinned, snoozed and delegated threads, and anything working or waiting on the user.
 - **Life and Money tools.** Not built yet. The prompt says so, so the chat never guesses figures. They arrive as MCP tools added to this thread only, next to the `t3-code` tools.
 - **Model.** New Claude threads default to Sonnet 5.5 through a one-line override of `DEFAULT_MODEL_BY_PROVIDER` in `packages/contracts/src/model.ts`. Any thread can still pick another model.
 

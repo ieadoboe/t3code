@@ -33,6 +33,7 @@ import * as Stream from "effect/Stream";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import { layerGoogleGate } from "./fork/googleGate.ts";
 import { layerGoogleSignIn } from "./fork/googleSignInRoutes.ts";
+import { layerIdleChatArchive } from "./fork/idleChatArchive.ts";
 import { layerMasterChat } from "./fork/masterChatService.ts";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
@@ -747,6 +748,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   HeldHooksWaker.layer,
   layerThreadSettlementWorker,
   layerIdleCompactionWorker,
+  layerIdleChatArchive.pipe(Layer.provide(ProjectionStoreV2.layer)),
   StorageCleanup.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
   DatabaseStorage.layer.pipe(
     Layer.provide(ProjectionMaintenance.layer),
