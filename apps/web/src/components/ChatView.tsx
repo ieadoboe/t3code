@@ -1,5 +1,5 @@
 import { m } from "../i18n/messages";
-import { isPanelAllowed, panelKindsFor } from "./fork/threadPanels";
+import { allowedThreadPanelState, isPanelAllowed, panelKindsFor } from "./fork/threadPanels";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useGT, useMessages } from "gt-react";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
@@ -189,8 +189,6 @@ import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider"
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../rightPanelLayout";
 import { PopoverCreateHandle } from "./ui/popover";
 import {
-  selectActiveRightPanel,
-  selectActiveRightPanelSurface,
   selectThreadPanelOpen,
   selectThreadRightPanelState,
   useRightPanelStore,
@@ -1170,17 +1168,32 @@ export default function ChatView(props: ChatViewProps) {
   if (anchorRunSettled) {
     setTimelineAnchor({ threadKey: activeThreadKey, messageId: null });
   }
-  const activeRightPanelKind = useRightPanelStore((state) =>
-    selectActiveRightPanel(state.byThreadKey, activeThreadRef),
-  );
-  const diffOpen = activeRightPanelKind === "diff";
+  // Fork: the Master chat has its own panel list; an unknown server counts as hosted.
+  const panelServerConfig = activeThread
+    ? (environmentById.get(activeThread.environmentId)?.serverConfig ?? null)
+    : (primaryEnvironment?.serverConfig ?? null);
+  const panelKinds = panelKindsFor({
+    projectId: activeThread?.projectId,
+    hosted: panelServerConfig === null || panelServerConfig.forkHosted === true,
+  });
   const rightPanelState = useRightPanelStore((state) =>
-    selectThreadRightPanelState(state.byThreadKey, activeThreadRef),
+    allowedThreadPanelState(
+      selectThreadRightPanelState(state.byThreadKey, activeThreadRef),
+      panelKinds,
+    ),
   );
+  const activeRightPanelSurface = useRightPanelStore((state) => {
+    const allowed = allowedThreadPanelState(
+      selectThreadRightPanelState(state.byThreadKey, activeThreadRef),
+      panelKinds,
+    );
+    return allowed.isOpen
+      ? (allowed.surfaces.find((surface) => surface.id === allowed.activeSurfaceId) ?? null)
+      : null;
+  });
+  const activeRightPanelKind = activeRightPanelSurface?.kind ?? null;
+  const diffOpen = activeRightPanelKind === "diff";
   const shouldUsePlanSidebarSheet = prefersPlanSidebarSheet && rightPanelState.maximized !== true;
-  const activeRightPanelSurface = useRightPanelStore((state) =>
-    selectActiveRightPanelSurface(state.byThreadKey, activeThreadRef),
-  );
   const activePreviewState = useThreadPreviewState(activeThreadRef);
   const activePreviewServerEpoch = activePreviewState.serverEpoch;
   const resolvePreviewRuntimeTabId = activeThreadRef
@@ -1389,11 +1402,6 @@ export default function ChatView(props: ChatViewProps) {
     providers: providerStatuses,
   });
   const modelPickerLockedProvider = supportsProviderSwitchingViaHandoff ? null : lockedProvider;
-  // Fork: the Master chat has its own panel list; an unknown server counts as hosted.
-  const panelKinds = panelKindsFor({
-    projectId: activeProject?.id ?? activeThread?.projectId,
-    hosted: serverConfig === null || serverConfig.forkHosted === true,
-  });
   const pullRequestsCapabilityKnown = serverConfig !== null;
   const supportsPullRequests = serverConfig !== null;
   const attachmentEnvironmentConfig = environmentById.get(environmentId)?.serverConfig ?? null;

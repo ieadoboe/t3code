@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveThreadDetailsVisibility } from "../chat/threadDetailsItems";
-import { isPanelAllowed, panelKindsFor, threadDetailsFor } from "./threadPanels";
+import type { ThreadRightPanelState } from "../../rightPanelStore";
+import {
+  allowedThreadPanelState,
+  isPanelAllowed,
+  panelKindsFor,
+  threadDetailsFor,
+} from "./threadPanels";
 
 const MASTER = "master-chat-project";
 
@@ -47,5 +53,46 @@ describe("threadDetailsFor", () => {
     }
     expect(master.sideChats).toBe(defaults.sideChats);
     expect(threadDetailsFor("alpha", defaults)).toBe(defaults);
+  });
+});
+
+describe("allowedThreadPanelState", () => {
+  const saved = {
+    isOpen: true,
+    activeSurfaceId: "terminal:one",
+    surfaces: [
+      { id: "terminal:one", kind: "terminal", terminalIds: ["t1"], activeTerminalId: "t1" },
+      { id: "browser:new", kind: "preview", resourceId: null },
+      { id: "diff", kind: "diff" },
+    ],
+  } as unknown as ThreadRightPanelState;
+
+  it("drops a saved Terminal tab on a hosted server and moves to the next tab", () => {
+    const state = allowedThreadPanelState(
+      saved,
+      panelKindsFor({ projectId: MASTER, hosted: true }),
+    );
+    expect(state.surfaces.map((surface) => surface.id)).toEqual(["browser:new"]);
+    expect(state.activeSurfaceId).toBe("browser:new");
+    expect(saved.surfaces).toHaveLength(3);
+  });
+
+  it("keeps the Terminal tab where the terminal is offered", () => {
+    const state = allowedThreadPanelState(
+      saved,
+      panelKindsFor({ projectId: MASTER, hosted: false }),
+    );
+    expect(state.surfaces.map((surface) => surface.id)).toEqual(["terminal:one", "browser:new"]);
+    expect(state.activeSurfaceId).toBe("terminal:one");
+  });
+
+  it("returns the same object for the same input, which a store selector needs", () => {
+    const kinds = panelKindsFor({ projectId: MASTER, hosted: true });
+    expect(allowedThreadPanelState(saved, kinds)).toBe(allowedThreadPanelState(saved, kinds));
+    expect(panelKindsFor({ projectId: MASTER, hosted: true })).toBe(kinds);
+  });
+
+  it("leaves every other thread's tabs untouched", () => {
+    expect(allowedThreadPanelState(saved, undefined)).toBe(saved);
   });
 });
