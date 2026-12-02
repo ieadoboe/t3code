@@ -145,6 +145,9 @@ export const DEFAULT_TEXT_GENERATION_REASONING_EFFORT = "low";
 /** Let Muse pick the account's default model. Never send this ID to Muse. */
 export const MUSE_DEFAULT_MODEL = "default";
 
+/** Fork: the server's Master chat lives in this project; project pickers leave it out. */
+export const FORK_MASTER_CHAT_PROJECT_ID = "master-chat-project";
+
 export const DEFAULT_MODEL_BY_PROVIDER: Partial<Record<ProviderDriverKind, string>> = {
   [CODEX_DRIVER_KIND]: DEFAULT_MODEL,
   // Fork: new Claude threads start on Sonnet; pick Opus per thread when a task needs it.

@@ -643,3 +643,15 @@ describe("groupIconFallbacks", () => {
     expect(groupIconFallbacks([web, root, remoteRoot], root)).toEqual([web, remoteRoot]);
   });
 });
+
+describe("pickableProjectGroups and the Master chat", () => {
+  it("leaves out the Master chat's own project", () => {
+    const group = (projectId: string) => ({
+      pinned: false,
+      archived: false,
+      memberProjectRefs: [{ projectId }],
+    });
+    const pickable = pickableProjectGroups([group("alpha"), group("master-chat-project")]);
+    expect(pickable.map((entry) => entry.memberProjectRefs[0]?.projectId)).toEqual(["alpha"]);
+  });
+});

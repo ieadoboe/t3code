@@ -1,3 +1,4 @@
+import { FORK_MASTER_CHAT_PROJECT_ID } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -8,10 +9,9 @@ import { useVisibleThreadShells } from "~/state/entities";
 
 /** Fixed on the server: every server has exactly one Master chat, in a project of its own. */
 const MASTER_CHAT_THREAD_ID = "master-chat";
-const MASTER_CHAT_PROJECT_ID = "master-chat-project";
 
 /** The Master chat's own project is not one of Isaac's projects, so lists leave it out. */
-export const isMasterChatProject = (projectId: string) => projectId === MASTER_CHAT_PROJECT_ID;
+export const isMasterChatProject = (projectId: string) => projectId === FORK_MASTER_CHAT_PROJECT_ID;
 
 /** Asks the server to create the Master chat if it has none. The server owns it. */
 async function ensureMasterChat(): Promise<boolean> {

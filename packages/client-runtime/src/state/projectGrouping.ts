@@ -1,5 +1,6 @@
 import { scopedProjectKey, scopeProjectRef } from "../environment/scoped.ts";
 import {
+  FORK_MASTER_CHAT_PROJECT_ID,
   repositoryGroupingDisplayNameOf,
   repositoryGroupingKeyOf,
   type EnvironmentId,
@@ -329,9 +330,17 @@ export interface ProjectGroup<TProject extends EnvironmentProject = EnvironmentP
 
 /** The groups a project picker offers: archived groups left out, pinned ones first. */
 export function pickableProjectGroups<
-  TGroup extends { readonly pinned: boolean; readonly archived: boolean },
+  TGroup extends {
+    readonly pinned: boolean;
+    readonly archived: boolean;
+    readonly memberProjectRefs?: ReadonlyArray<{ readonly projectId: string }>;
+  },
 >(groups: ReadonlyArray<TGroup>): TGroup[] {
-  const open = groups.filter((group) => !group.archived);
+  const open = groups.filter(
+    (group) =>
+      !group.archived &&
+      !group.memberProjectRefs?.some((ref) => ref.projectId === FORK_MASTER_CHAT_PROJECT_ID),
+  );
   return [...open.filter((group) => group.pinned), ...open.filter((group) => !group.pinned)];
 }
 

@@ -18,6 +18,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -66,6 +67,7 @@ const ensureMasterChat = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const projects = yield* ProjectService.ProjectService;
   const threadLaunch = yield* ThreadLaunch.ThreadLaunchService;
+  const threads = yield* ThreadManagement.ThreadManagementService;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
   yield* requireOutsideGit(managedFolders.scratchRoot);
@@ -84,11 +86,15 @@ const ensureMasterChat = Effect.gen(function* () {
       // A racing first request returns the winner as a conflict; the project exists either way.
       Effect.catchTags({ ProjectConflictError: () => Effect.void }),
     );
+  const threadId = ThreadId.make(MASTER_CHAT_THREAD_ID);
+  // The thread keeps its fixed id for good; launch only runs the first time.
+  if ((yield* threads.getThreadShell(threadId)) !== null) {
+    return { projectId: MASTER_CHAT_PROJECT_ID, threadId: MASTER_CHAT_THREAD_ID };
+  }
   const settings = yield* serverSettings.getSettings;
   yield* threadLaunch.launch({
     commandId: CommandId.make(MASTER_CHAT_THREAD_ID),
-    threadId: ThreadId.make(MASTER_CHAT_THREAD_ID),
-    reuseExistingThread: true,
+    threadId,
     projectId,
     title: MASTER_CHAT_TITLE,
     titleRenamed: true,
@@ -112,7 +118,10 @@ const routeMasterChat = HttpRouter.add(
     if (session._tag === "None" || !session.value.scopes.includes(AuthOrchestrationOperateScope)) {
       return HttpServerResponse.text("Unauthorized", { status: 401 });
     }
-    const ids = yield* ensureMasterChat.pipe(Effect.option);
+    const ids = yield* ensureMasterChat.pipe(
+      Effect.tapCause((cause) => Effect.logWarning("Could not start the Master chat", cause)),
+      Effect.option,
+    );
     return ids._tag === "None"
       ? HttpServerResponse.text("Could not start the Master chat.", { status: 500 })
       : HttpServerResponse.jsonUnsafe(ids.value);

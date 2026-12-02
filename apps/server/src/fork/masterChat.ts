@@ -1,8 +1,10 @@
+import { FORK_MASTER_CHAT_PROJECT_ID } from "@t3tools/contracts";
+
 /**
  * The Master chat: one coordinator thread per server, in a project of its own. Pure pieces here:
  * identity, the standing instructions with their autonomy rules, and the live snapshot of work.
  */
-export const MASTER_CHAT_PROJECT_ID = "master-chat-project";
+export const MASTER_CHAT_PROJECT_ID = FORK_MASTER_CHAT_PROJECT_ID;
 export const MASTER_CHAT_THREAD_ID = "master-chat";
 export const MASTER_CHAT_TITLE = "Master chat";
 export const MASTER_CHAT_FOLDER = "master-chat";

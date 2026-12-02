@@ -2635,7 +2635,7 @@ export function makeClaudeQueryOptions(input: {
   readonly allowDangerouslySkipPermissions?: boolean;
   readonly appendSystemPromptFileText?: string;
   /** Fork: the server's standing rules, and the Master chat's instructions and live view, for this turn. */
-  readonly appendServerPrompt?: string;
+  readonly appendServerPrompt?: string | undefined;
   // Flag settings, because a user's settings.json env beats the process env in Claude Code.
   readonly toolSearchOverride?: "true";
 }): ClaudeAgentSdkQueryOptions {
@@ -14463,6 +14463,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           }
 
           // Read before closing the live process so a bad path leaves it running.
+          const appendServerPrompt = yield* serverPrompt;
           const [appendSystemPromptFileText, toolSearchOverride] = yield* Effect.all(
             [
               readClaudeAppendSystemPromptFile({
@@ -14546,9 +14547,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             onStop,
             supportedDialogKinds: ["resume_return"],
             ...(appendSystemPromptFileText === undefined ? {} : { appendSystemPromptFileText }),
-            ...((yield* serverPrompt) === undefined
-              ? {}
-              : { appendServerPrompt: yield* serverPrompt }),
+            ...(appendServerPrompt === undefined ? {} : { appendServerPrompt }),
             ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),
           });
           const resolvedTurnCwd = yield* fileSystem
