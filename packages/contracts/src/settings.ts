@@ -1562,6 +1562,14 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Beta: Claude and Codex predict the next prompt after completed turns. Codex follows a change at once; open Claude threads after they restart. */
   promptSuggestionsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Fork: rules appended to every agent thread on this server. Empty uses the built-in text. */
+  forkStandingRules: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** Fork: standing instructions for the Master chat. Empty uses the built-in text. */
+  forkMasterChatInstructions: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** Fork: what the Master chat may do without asking. */
+  forkMasterChatAutonomy: Schema.Literals(["ask_first", "act_ask_irreversible", "full"]).pipe(
+    Schema.withDecodingDefault(Effect.succeed("act_ask_irreversible" as const)),
+  ),
   sidebarAutoSettleKeepPullRequests: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -2006,6 +2014,11 @@ export const ServerSettingsPatch = Schema.Struct({
   workflowsEnabled: Schema.optionalKey(Schema.Boolean),
   workflowSkippedRunsKept: Schema.optionalKey(WorkflowSkippedRunsKept),
   promptSuggestionsEnabled: Schema.optionalKey(Schema.Boolean),
+  forkStandingRules: Schema.optionalKey(Schema.String),
+  forkMasterChatInstructions: Schema.optionalKey(Schema.String),
+  forkMasterChatAutonomy: Schema.optionalKey(
+    Schema.Literals(["ask_first", "act_ask_irreversible", "full"]),
+  ),
   backgroundActivity: Schema.optionalKey(
     Schema.Struct({
       schemaVersion: Schema.optionalKey(Schema.Literal(1)),
@@ -2120,7 +2133,11 @@ export function requiredScopesForServerSettingsPatch(
       key === "textGenerators" ||
       key === "secretProviders" ||
       // A server is a command T3 runs for every agent, like a provider binary.
-      key === "mcpServers"
+      key === "mcpServers" ||
+      // Fork: these set what the coordinator may do on its own, so they need the same scope.
+      key === "forkStandingRules" ||
+      key === "forkMasterChatInstructions" ||
+      key === "forkMasterChatAutonomy"
     ) {
       changesProviders = true;
     } else {

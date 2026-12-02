@@ -33,6 +33,7 @@ import * as Stream from "effect/Stream";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import { layerGoogleGate } from "./fork/googleGate.ts";
 import { layerGoogleSignIn } from "./fork/googleSignInRoutes.ts";
+import { layerMasterChat } from "./fork/masterChatService.ts";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
@@ -935,6 +936,7 @@ const layerMakeRoutes = Layer.mergeAll(
     PreviewTunnel.routeLayer,
     // Fork: Sign in with Google, beside T3's own auth routes.
     layerGoogleSignIn,
+    layerMasterChat,
     ServerHttp.layerStaticAndDevRoute,
     Ws.layer,
     speechStreamRouteLayer,
