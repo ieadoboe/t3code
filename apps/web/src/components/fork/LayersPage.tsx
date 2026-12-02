@@ -156,21 +156,21 @@ function InboxSheet(props: {
 }
 
 function MasterChatColumn() {
-  const { master, open, canStart } = useMasterChat();
+  const { master, open, failed } = useMasterChat();
   return (
     <aside className="hidden w-72 shrink-0 flex-col gap-3 border-border border-s p-4 xl:flex">
       <div className="flex items-center gap-2 font-medium text-sm">
         <MessagesSquareIcon className="size-4" />
         <T>Master chat</T>
       </div>
-      <Button variant="outline" disabled={!master && !canStart} onClick={() => void open()}>
-        {master ? <T>Open master chat</T> : <T>Start master chat</T>}
+      <Button variant="outline" onClick={() => void open()}>
+        {master ? <T>Open Master chat</T> : <T>Start Master chat</T>}
       </Button>
-      {master || canStart ? null : (
+      {failed ? (
         <p className="text-muted-foreground text-xs">
           <MasterChatUnavailable />
         </p>
-      )}
+      ) : null}
     </aside>
   );
 }

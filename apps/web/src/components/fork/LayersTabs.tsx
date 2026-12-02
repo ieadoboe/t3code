@@ -35,6 +35,7 @@ import { useVisibleThreadShells } from "~/state/entities";
 import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
 
 import { groupFactoryProjects, type AttentionKind } from "./factoryData";
+import { isMasterChatProject } from "./useMasterChat";
 import {
   formatCents,
   groupLifeTasks,
@@ -218,7 +219,10 @@ export function LifeTab(props: { data: LayersData; today: string }) {
   const [draft, setDraft] = useState("");
   const [carriedOpen, setCarriedOpen] = useState(false);
   const projects = useSidebarProjectGroups().filter(
-    (group) => !group.archived && !group.memberProjects.some((member) => member.isScratch),
+    (group) =>
+      !group.archived &&
+      !group.memberProjects.some((member) => member.isScratch) &&
+      !group.memberProjectRefs.some((ref) => isMasterChatProject(ref.projectId)),
   );
   const [query, setQuery] = useState("");
   const [projectFilter, setProjectFilter] = useState("all");
@@ -678,7 +682,10 @@ export function FactoryTab() {
       ),
     ),
   );
-  const projects = groupFactoryProjects(threads, nameByKey);
+  const projects = groupFactoryProjects(
+    threads.filter((thread) => !isMasterChatProject(thread.projectId)),
+    nameByKey,
+  );
   const agentCount = projects.reduce((n, p) => n + p.threads.length, 0);
   return (
     <div className="flex flex-col gap-4">

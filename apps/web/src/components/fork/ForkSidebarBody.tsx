@@ -17,7 +17,7 @@ import { useVisibleThreadShells } from "~/state/entities";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
 import { classifyFactoryThread, type AttentionKind, type FactoryThread } from "./factoryData";
-import { useMasterChat } from "./useMasterChat";
+import { isMasterChatProject, useMasterChat } from "./useMasterChat";
 
 const CLASSIC_SIDEBAR_KEY = "t3code:fork:classic-sidebar";
 
@@ -101,11 +101,9 @@ function ThreadRow(props: {
   );
 }
 
-/** Why a master chat can't start here, and what fixes it. */
+/** Shown when the server couldn't create the Master chat. */
 export function MasterChatUnavailable() {
-  return (
-    <T>Can't start the master chat because this server keeps its data inside a git repository.</T>
-  );
+  return <T>Couldn't start the Master chat. Check the server is running, then try again.</T>;
 }
 
 function projectRefKey(ref: { environmentId: string; projectId: string }) {
@@ -118,10 +116,12 @@ export function ForkSidebarBody() {
   const handleNewThread = useNewThreadHandler();
   const masterChat = useMasterChat();
   const threads = useVisibleThreadShells();
-  const groups = useSidebarProjectGroups().filter((group) => !group.archived);
+  const groups = useSidebarProjectGroups().filter(
+    (group) =>
+      !group.archived && !group.memberProjectRefs.some((ref) => isMasterChatProject(ref.projectId)),
+  );
   const [openProjectKey, setOpenProjectKey] = useState<string | null>(null);
   const [settledOpen, setSettledOpen] = useState(false);
-  const [masterHelpOpen, setMasterHelpOpen] = useState(false);
   const [now] = useState(() => Date.now());
   const activeKey = useLocation({
     select: (location) => location.pathname.split("/").slice(1, 3).join(":"),
@@ -288,7 +288,7 @@ export function ForkSidebarBody() {
         )}
         aria-current={masterChat.active ? "page" : undefined}
         onClick={() => {
-          if (masterChat.open() === "unavailable") setMasterHelpOpen((open) => !open);
+          void masterChat.open();
         }}
       >
         <MessagesSquareIcon className="size-4 text-muted-foreground" />
@@ -301,12 +301,7 @@ export function ForkSidebarBody() {
           </span>
         ) : null}
       </button>
-      {masterChat.draftOpen ? (
-        <p role="status" className="px-2 pb-1 text-muted-foreground text-xs">
-          <T>Send a message to start your master chat. It stays here for later.</T>
-        </p>
-      ) : null}
-      {masterHelpOpen && master === undefined && !masterChat.canStart ? (
+      {masterChat.failed ? (
         <p role="status" className="px-2 pb-1 text-muted-foreground text-xs">
           <MasterChatUnavailable />
         </p>

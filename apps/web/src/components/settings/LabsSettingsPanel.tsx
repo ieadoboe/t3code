@@ -1,5 +1,6 @@
 import { msg } from "gt-react";
 import { useClassicSidebar } from "../fork/ForkSidebarBody";
+import { MasterChatSettings } from "../fork/MasterChatSettings";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
 import { Link } from "@tanstack/react-router";
@@ -51,6 +52,7 @@ export function LabsSettingsPanel() {
         <FastWorktreeCheckoutRow />
         <AgentFeedbackRow />
       </SettingsSection>
+      <MasterChatSettings />
     </SettingsPageContainer>
   );
 }

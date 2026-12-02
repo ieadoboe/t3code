@@ -20,15 +20,9 @@ import { ForkSidebarBody, useClassicSidebar } from "./ForkSidebarBody";
 
 vi.mock("../../state/entities", { spy: true });
 vi.mock("../../hooks/useSidebarProjectGroups", { spy: true });
-const scratch = vi.hoisted(() => ({
-  target: null as string | null,
-  start: (() => undefined) as (environmentId: string) => void,
-}));
-vi.mock("../../hooks/useScratchProject", () => ({
-  useScratchProject: () => ({
-    scratchEnvironmentId: () => scratch.target,
-    startScratchThread: (environmentId: string) => scratch.start(environmentId),
-  }),
+vi.mock("../../state/environments", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../state/environments")>()),
+  usePrimaryEnvironmentId: () => "local",
 }));
 vi.mock("../../hooks/useHandleNewThread", () => ({ useNewThreadHandler: () => vi.fn() }));
 
@@ -131,65 +125,73 @@ describe("ForkSidebarBody", () => {
   });
 });
 
+const masterThread = () => thread(0, "master-chat-project", { id: ThreadId.make("master-chat") });
+
 describe("Master chat row", () => {
-  it("opens the remembered master chat", async () => {
+  it("opens the server's Master chat", async () => {
     seed();
-    vi.mocked(useVisibleThreadShells).mockReturnValue([thread(7, "alpha"), thread(8, "alpha")]);
-    localStorage.setItem("t3code:fork:master-chat", JSON.stringify("local:thread-7"));
+    vi.mocked(useVisibleThreadShells).mockReturnValue([masterThread(), thread(8, "alpha")]);
     await using screen = await render(<ForkSidebarBody />);
     await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
-    await vi.waitFor(() => expect(screen.router!.state.location.pathname).toBe("/local/thread-7"));
+    await vi.waitFor(() =>
+      expect(screen.router!.state.location.pathname).toBe("/local/master-chat"),
+    );
   });
 
-  it("docks the master chat beside another open thread", async () => {
+  it("docks the Master chat beside another open thread", async () => {
     seed();
-    vi.mocked(useVisibleThreadShells).mockReturnValue([thread(7, "alpha"), thread(8, "alpha")]);
-    localStorage.setItem("t3code:fork:master-chat", JSON.stringify("local:thread-7"));
+    vi.mocked(useVisibleThreadShells).mockReturnValue([masterThread(), thread(8, "alpha")]);
     const openThread = vi.spyOn(useRightPanelStore.getState(), "openThread");
     await using screen = await render(<ForkSidebarBody />, { router: "/local/thread-8" });
     await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
-    expect(openThread).toHaveBeenCalledWith(
-      { environmentId: "local", threadId: "thread-8" },
-      "thread-7",
+    await vi.waitFor(() =>
+      expect(openThread).toHaveBeenCalledWith(
+        { environmentId: "local", threadId: "thread-8" },
+        "master-chat",
+      ),
     );
     expect(screen.router!.state.location.pathname).toBe("/local/thread-8");
     openThread.mockRestore();
   });
 
-  it("starts a thread without a project when none is remembered", async () => {
+  it("asks the server to create it when none exists, then opens it", async () => {
     seed();
-    localStorage.removeItem("t3code:fork:master-chat");
-    const start = vi.fn();
-    scratch.target = "local";
-    scratch.start = start;
+    const fetchSpy = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
     await using screen = await render(<ForkSidebarBody />);
     await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
-    expect(start).toHaveBeenCalledWith("local");
-    scratch.target = null;
-  });
-
-  it("marks an unsent master chat draft as open and says how to start it", async () => {
-    seed();
-    localStorage.removeItem("t3code:fork:master-chat");
-    localStorage.setItem("t3code:fork:master-chat-pending", "true");
-    await using screen = await render(<ForkSidebarBody />, { router: "/draft/abc" });
-    const row = screen.getByRole("button", { name: /^Master chat/ });
-    await expect.element(row).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("status").element().textContent?.replace(/\s+/g, " ")).toContain(
-      "Send a message to start your master chat",
+    await vi.waitFor(() =>
+      expect(screen.router!.state.location.pathname).toBe("/local/master-chat"),
     );
-    localStorage.removeItem("t3code:fork:master-chat-pending");
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/fork/master-chat",
+      expect.objectContaining({ method: "POST" }),
+    );
+    vi.unstubAllGlobals();
   });
 
-  it("explains when this server can't start one", async () => {
+  it("says so when the server can't start it", async () => {
     seed();
-    localStorage.removeItem("t3code:fork:master-chat");
-    scratch.target = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("no", { status: 500 })),
+    );
     await using screen = await render(<ForkSidebarBody />);
     await userEvent.click(screen.getByRole("button", { name: /^Master chat/ }));
-    const status = screen.getByRole("status");
-    await expect.element(status).toBeVisible();
-    expect(status.element().textContent?.replace(/\s+/g, " ")).toContain("start the master chat");
+    await expect.element(screen.getByRole("status")).toBeVisible();
+    expect(screen.getByRole("status").element().textContent).toContain("Couldn't start");
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the Master chat's own project out of the Projects list", async () => {
+    seed();
+    vi.mocked(useSidebarProjectGroups).mockReturnValue([
+      group("alpha", "Alpha"),
+      group("master-chat-project", "Master chat"),
+    ]);
+    await using screen = await render(<ForkSidebarBody />);
+    await expect.element(screen.getByRole("button", { name: "Alpha, 2 waiting" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Master chat/ }).elements()).toHaveLength(1);
   });
 });
 
