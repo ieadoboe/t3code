@@ -4,6 +4,7 @@ import { orderItemsByPreferredIds, sortSidebarV2ProjectGroups } from "../compone
 import {
   getProjectOrderKey,
   selectProjectGroupingSettings,
+  withoutMasterChatGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
 import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../state/environments";
@@ -45,5 +46,10 @@ export function useSidebarProjectGroups() {
     },
     resolve,
   );
-  return sortSidebarV2ProjectGroups(unsortedGroups, threads, sortOrder, delegatedUnderParent);
+  return sortSidebarV2ProjectGroups(
+    withoutMasterChatGroups(unsortedGroups),
+    threads,
+    sortOrder,
+    delegatedUnderParent,
+  );
 }

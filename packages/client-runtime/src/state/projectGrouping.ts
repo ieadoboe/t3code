@@ -328,6 +328,16 @@ export interface ProjectGroup<TProject extends EnvironmentProject = EnvironmentP
   readonly archived: boolean;
 }
 
+/** Fork: the Master chat's own project is not one of the user's projects, so no list shows it. */
+export function withoutMasterChatGroups<
+  TGroup extends { readonly memberProjectRefs?: ReadonlyArray<{ readonly projectId: string }> },
+>(groups: ReadonlyArray<TGroup>): TGroup[] {
+  return groups.filter(
+    (group) =>
+      !group.memberProjectRefs?.some((ref) => ref.projectId === FORK_MASTER_CHAT_PROJECT_ID),
+  );
+}
+
 /** The groups a project picker offers: archived groups left out, pinned ones first. */
 export function pickableProjectGroups<
   TGroup extends {
@@ -336,11 +346,7 @@ export function pickableProjectGroups<
     readonly memberProjectRefs?: ReadonlyArray<{ readonly projectId: string }>;
   },
 >(groups: ReadonlyArray<TGroup>): TGroup[] {
-  const open = groups.filter(
-    (group) =>
-      !group.archived &&
-      !group.memberProjectRefs?.some((ref) => ref.projectId === FORK_MASTER_CHAT_PROJECT_ID),
-  );
+  const open = withoutMasterChatGroups(groups).filter((group) => !group.archived);
   return [...open.filter((group) => group.pinned), ...open.filter((group) => !group.pinned)];
 }
 

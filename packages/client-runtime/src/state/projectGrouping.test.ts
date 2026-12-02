@@ -8,6 +8,7 @@ import {
   deriveLogicalProjectKeyFromSettings,
   groupIconFallbacks,
   pickableProjectGroups,
+  withoutMasterChatGroups,
   derivePhysicalProjectKey,
   resolveGroupDefaultProject,
   resolveScratchProjectScopeKey,
@@ -653,5 +654,11 @@ describe("pickableProjectGroups and the Master chat", () => {
     });
     const pickable = pickableProjectGroups([group("alpha"), group("master-chat-project")]);
     expect(pickable.map((entry) => entry.memberProjectRefs[0]?.projectId)).toEqual(["alpha"]);
+  });
+
+  it("drops it from the sidebar's groups too", () => {
+    const group = (projectId: string) => ({ memberProjectRefs: [{ projectId }] });
+    const groups = withoutMasterChatGroups([group("alpha"), group("master-chat-project")]);
+    expect(groups).toEqual([group("alpha")]);
   });
 });
