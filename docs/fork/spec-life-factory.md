@@ -19,7 +19,7 @@ Coach stays the system of record for tasks and money. GitHub stays the store for
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | Entry point  | A full page opened from the sidebar footer. No new top header.                                                |
 | Tabs         | Life, Money, Factory, as T3's segmented control.                                                              |
-| Master chat  | A No-project thread pinned first in the sidebar and shown in the right panel.                                 |
+| Master chat  | The server's coordinator thread, pinned first in the sidebar and shown in the right panel. See Master chat.   |
 | Vocabulary   | "Projects", never "areas".                                                                                    |
 | Status       | Plain words ("Answer", "Approve", "Review", "Working"), never coloured dots.                                  |
 | Usage        | Subscription limit bars, never dollars.                                                                       |
@@ -70,6 +70,22 @@ Monthly tables you edit in place, written to Coach.
   agents (status in words) and queued issues, and Next up, oldest first.
 - **Project page:** issues for the project with Start agent (model picker, Sonnet by default).
 - CI shows only when it fails or can't be read.
+
+## Master chat
+
+The Master chat is the coordinator for all of Isaac's work. The server owns it: every server has exactly one, so the browser, desktop and phone open the same thread.
+
+- **Identity.** A project with the fixed id `master-chat-project` holds a thread with the fixed id `master-chat`. `POST /api/fork/master-chat` creates both if missing (idempotent, needs an authenticated session) and the clients call it when the sidebar row finds no thread. The localStorage key is no longer used.
+- **Own place.** A dedicated system project, not a flag on the thread. A flag would need changes in T3's thread and sidebar code and would still leave the thread under "No project". A project gives it a workspace folder (`<server data>/master-chat`), a default model and a clean exclusion rule: the fork's sidebar, Life project picker and Factory lists skip `master-chat-project`. The header and the empty-thread headline read "Master chat".
+- **Standing instructions.** The server appends them to the thread's system prompt every turn through the adapter's append-system-prompt path (`serverPrompt` on the open-session input, `ClaudeAdapterV2`). They are a server setting with a default text, editable in Settings under Labs, Coordinator.
+- **Autonomy.** A server setting: `ask_first`, `act_ask_irreversible` (default) or `full`. Under the default the Master chat asks before it pushes, deploys, deletes, records any money entry or sends anything outside.
+- **Live view.** Each turn the prompt carries a bounded snapshot: up to 12 projects, up to 20 threads waiting on Isaac and 20 working. Inbox items join it when the Inbox is real data.
+- **Life and Money tools.** Not built yet. The prompt says so, so the chat never guesses figures. They arrive as MCP tools added to this thread only, next to the `t3-code` tools.
+- **Model.** New Claude threads default to Sonnet 5.5 through a one-line override of `DEFAULT_MODEL_BY_PROVIDER` in `packages/contracts/src/model.ts`. Any thread can still pick another model.
+
+### Standing rules
+
+A server-level text appended to every agent thread in every project, the Master chat included (its instructions stack on top). Default: Isaac's hard rule to recommend what is healthiest in the long run, never the easy way out, plus its operating meaning: lead with the long-term-right option even when larger, never rank by effort or usage limits, design related pieces as one thing before building. Editable in Settings next to the Master chat instructions. Only Claude threads receive it; other providers have no append-prompt path wired.
 
 ## Inbox
 
