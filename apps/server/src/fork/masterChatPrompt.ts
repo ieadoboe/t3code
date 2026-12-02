@@ -25,17 +25,19 @@ export const threadPromptFor =
     readonly projectionStore: ProjectionStore.ProjectionStoreV2["Service"];
   }) =>
   (threadId: string): Effect.Effect<string | undefined> =>
-    Option.isNone(services.serverSettings)
-      ? Effect.succeed(undefined)
-      : Effect.gen(function* () {
-          const settings = yield* services.serverSettings.value.getSettings;
+    Option.match(services.serverSettings, {
+      onNone: () => Effect.succeed<string | undefined>(undefined),
+      onSome: (serverSettings) =>
+        Effect.gen(function* () {
+          const settings = yield* serverSettings.getSettings;
           const standingRules = standingRulesText(settings.forkStandingRules);
-          if (threadId !== MASTER_CHAT_THREAD_ID || Option.isNone(services.projectService)) {
+          const projectService = Option.getOrUndefined(services.projectService);
+          if (threadId !== MASTER_CHAT_THREAD_ID || projectService === undefined) {
             return standingRules;
           }
           const coordinator = yield* Effect.gen(function* () {
             const [projectShells, activeIndex] = yield* Effect.all([
-              services.projectService.value.listShells(),
+              projectService.listShells(),
               services.projectionStore.listActiveShellIndex(),
             ]);
             const liveIds = activeIndex.flatMap((entry) => (entry.mayBeLive ? [entry.id] : []));
@@ -71,5 +73,6 @@ export const threadPromptFor =
           return coordinator === "" ? standingRules : `${standingRules}\n\n${coordinator}`;
         }).pipe(
           // A thread still starts if the settings or the live view can't be read.
-          Effect.catchCause(() => Effect.succeed(undefined)),
-        );
+          Effect.catchCause(() => Effect.succeed<string | undefined>(undefined)),
+        ),
+    });
